@@ -69,9 +69,9 @@ function toMyTemple(data: unknown): MyTemple | null {
     (business.registrationType === "BUSINESS" || business.registrationType === "UNIQUE_NUMBER") &&
     typeof business.registrationNumber === "string";
 
-return {
-  templeUuid,
-  name,
+  return {
+    templeUuid,
+    name,
     region,
     postalCode,
     address,

@@ -64,8 +64,8 @@ export function OperatorProgramList({
           className="min-w-0 rounded-md border border-zinc-400 bg-white px-3 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-emerald-800"
         >
           <option value="">모든 상태</option>
-          <option value="ACTIVE">운영 중</option>
-          <option value="SUSPENDED">준비 중</option>
+          <option value="ACTIVE">판매 중</option>
+          <option value="SUSPENDED">판매 중지</option>
         </select>
 
         <button
@@ -101,7 +101,7 @@ export function OperatorProgramList({
                 </div>
 
                 <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
-                  {program.status === "ACTIVE" ? "운영 중" : "준비 중"}
+                    {program.status === "ACTIVE" ? "판매 중" : "판매 중지"}
                 </span>
               </div>
 

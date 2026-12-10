@@ -63,7 +63,7 @@ export default async function OperatorProgramsPage({
           role="status"
           className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm break-keep text-emerald-900"
         >
-          프로그램을 등록했어요. 준비 중 상태로 저장됐어요.
+          프로그램을 등록했어요. 판매 중지 상태로 저장됐어요. 사진과 회차를 준비한 뒤 판매를 시작할 수 있어요.
         </p>
       )}
 
