@@ -32,7 +32,13 @@ export async function loginOperator(_previous: string, formData: FormData): Prom
 
   const result = await authenticateOperator(email.trim(), password);
   if (result.kind !== "authenticated") return messages[result.kind];
-  if (!(await setOperatorSession(result.accountId, result.expiresIn, result.refreshToken))) {
+  const saved = await setOperatorSession(
+    result.accountId,
+    result.expiresIn,
+    result.refreshToken,
+    result.accessToken,
+  );
+  if (!saved) {
     await revokeOperatorSession(result.refreshToken);
     return messages.unavailable;
   }
