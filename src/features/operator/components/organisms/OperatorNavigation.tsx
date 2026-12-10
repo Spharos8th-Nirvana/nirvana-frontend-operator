@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const links = [
   { href: "/", label: "대시보드" },
+  { href: "/temple", label: "사찰 설정" },
   { href: "/profile", label: "내 프로필" },
 ];
 
