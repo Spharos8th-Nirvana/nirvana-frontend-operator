@@ -11,11 +11,13 @@ export class ApiError extends Error {
   }
 }
 
+export class BackendConfigurationError extends Error {}
+
 function getBackendBaseUrl(): string {
   const baseUrl = process.env.BACKEND_API_BASE_URL;
 
   if (!baseUrl) {
-    throw new Error("BACKEND_API_BASE_URL is not configured.");
+    throw new BackendConfigurationError("BACKEND_API_BASE_URL is not configured.");
   }
 
   return baseUrl;
@@ -25,7 +27,12 @@ export async function serverApiRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const url = new URL(path, getBackendBaseUrl());
+  let url: URL;
+  try {
+    url = new URL(path, getBackendBaseUrl());
+  } catch {
+    throw new BackendConfigurationError("BACKEND_API_BASE_URL is missing or invalid.");
+  }
 
   if (
     url.username ||
@@ -33,7 +40,7 @@ export async function serverApiRequest<T>(
     (url.protocol !== "https:" &&
       !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))
   ) {
-    throw new Error("BACKEND_API_BASE_URL must use HTTPS or local HTTP.");
+    throw new BackendConfigurationError("BACKEND_API_BASE_URL must use HTTPS or local HTTP.");
   }
 
   const headers = new Headers(init.headers);

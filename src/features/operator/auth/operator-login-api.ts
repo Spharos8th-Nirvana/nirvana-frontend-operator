@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ApiError, serverApiRequest } from "@/services/api/server-api-client";
+import { ApiError, BackendConfigurationError, serverApiRequest } from "@/services/api/server-api-client";
 
 type LoginPayload = {
   success?: unknown;
@@ -39,6 +39,7 @@ export async function authenticateOperator(email: string, password: string) {
       !data.refreshToken ||
       typeof data.expiresIn !== "number"
     ) {
+      console.warn("[operator-login] invalid-auth-response");
       return { kind: "unavailable" } as const;
     }
     return {
@@ -57,6 +58,11 @@ export async function authenticateOperator(email: string, password: string) {
         if (error.code === "ACCOUNT_SUSPENDED") return { kind: "suspended" } as const;
         return { kind: "forbidden" } as const;
       }
+      console.warn("[operator-login] unexpected-auth-status", error.status);
+    } else if (error instanceof BackendConfigurationError) {
+      console.warn("[operator-login] gateway-configuration-invalid");
+    } else {
+      console.warn("[operator-login] gateway-request-or-response-failed");
     }
     return { kind: "unavailable" } as const;
   }
