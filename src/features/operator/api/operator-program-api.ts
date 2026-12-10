@@ -158,6 +158,10 @@ export async function createProgram(
     return { kind: "ok" };
   } catch (error) {
     if (!(error instanceof ApiError)) return { kind: "unavailable" };
+        console.error("프로그램 등록 API 실패", {
+            status: error.status,
+            code: error.code ?? "UNKNOWN",
+});
     if (error.status === 400 && error.code === "INVALID_PROGRAM_PERIOD") {
       return { kind: "invalid-period" };
     }
