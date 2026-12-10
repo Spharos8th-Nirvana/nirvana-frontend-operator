@@ -28,11 +28,21 @@ export async function loginOperator(_previous: string, formData: FormData): Prom
   ) {
     return messages.rejected;
   }
-  if (!isOperatorSessionConfigured()) return messages.unavailable;
+  if (!isOperatorSessionConfigured()) {
+    console.warn("[operator-login] session-key-unavailable");
+    return messages.unavailable;
+  }
 
   const result = await authenticateOperator(email.trim(), password);
   if (result.kind !== "authenticated") return messages[result.kind];
-  if (!(await setOperatorSession(result.accountId, result.expiresIn, result.refreshToken))) {
+  const saved = await setOperatorSession(
+    result.accountId,
+    result.expiresIn,
+    result.refreshToken,
+    result.accessToken,
+  );
+  if (!saved) {
+    console.warn("[operator-login] session-creation-failed");
     await revokeOperatorSession(result.refreshToken);
     return messages.unavailable;
   }

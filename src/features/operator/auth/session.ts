@@ -26,8 +26,13 @@ export async function requireOperatorSession() {
   return session;
 }
 
-export async function setOperatorSession(accountId: string, expiresIn: number, refreshToken: string) {
-  const session = createOperatorSessionToken(accountId, expiresIn, refreshToken);
+export async function setOperatorSession(
+  accountId: string,
+  expiresIn: number,
+  refreshToken: string,
+  accessToken: string,
+) {
+  const session = createOperatorSessionToken(accountId, expiresIn, refreshToken, accessToken);
   if (!session) return false;
   (await cookies()).set(OPERATOR_SESSION_COOKIE, session.cookie, { ...cookieOptions, maxAge: expiresIn });
   return true;

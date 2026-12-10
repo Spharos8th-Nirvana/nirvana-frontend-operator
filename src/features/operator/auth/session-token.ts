@@ -1,4 +1,4 @@
-/** 운영자 세션과 로그아웃에 필요한 갱신 토큰을 서버 키로 암호화합니다. */
+/** 운영자 세션과 로그아웃에 필요한 갱신·접근 토큰을 서버 키로 암호화합니다. */
 import "server-only";
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
@@ -12,6 +12,7 @@ const cookieContext = Buffer.from(`${OPERATOR_SESSION_COOKIE}:v1`);
 type OperatorSession = {
   expiresAt: number;
   accountId: string;
+  accessToken: string;
   refreshToken: string;
 };
 
@@ -30,6 +31,7 @@ export function createOperatorSessionToken(
   accountId: string,
   expiresIn: number,
   refreshToken: string,
+  accessToken: string,
 ) {
   const key = sessionKey();
   const lifetime = expiresIn * 1000;
@@ -38,6 +40,7 @@ export function createOperatorSessionToken(
     !key ||
     !accountIdPattern.test(accountId) ||
     !refreshToken ||
+    !accessToken ||
     !Number.isSafeInteger(expiresIn) ||
     expiresIn <= 0 ||
     !Number.isSafeInteger(expiresAt)
@@ -46,7 +49,7 @@ export function createOperatorSessionToken(
   }
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, nonce).setAAD(cookieContext);
-  const payload = JSON.stringify({ accountId, expiresAt, refreshToken });
+  const payload = JSON.stringify({ accountId, expiresAt, refreshToken, accessToken });
   const encrypted = Buffer.concat([cipher.update(payload, "utf8"), cipher.final()]);
   const cookie = `v1.${Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString("base64url")}`;
   return cookie.length <= maxCookieLength ? { cookie } : null;
@@ -70,6 +73,8 @@ export function verifyOperatorSessionToken(cookie: string | undefined): Operator
     if (
       typeof data?.accountId !== "string" ||
       !accountIdPattern.test(data.accountId) ||
+      typeof data.accessToken !== "string" ||
+      !data.accessToken ||
       typeof data.refreshToken !== "string" ||
       !data.refreshToken ||
       typeof data.expiresAt !== "number" ||
@@ -82,6 +87,7 @@ export function verifyOperatorSessionToken(cookie: string | undefined): Operator
       accountId: data.accountId,
       expiresAt: data.expiresAt,
       refreshToken: data.refreshToken,
+      accessToken: data.accessToken,
     };
   } catch {
     return null;
