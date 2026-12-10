@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const links = [
   { href: "/", label: "대시보드" },
-  { href: "/#operator-account", label: "내 계정 정보" },
+  { href: "/profile", label: "내 프로필" },
 ];
 
 export function OperatorNavigation() {
