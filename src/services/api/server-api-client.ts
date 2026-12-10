@@ -4,6 +4,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -26,6 +27,15 @@ export async function serverApiRequest<T>(
 ): Promise<T> {
   const url = new URL(path, getBackendBaseUrl());
 
+  if (
+    url.username ||
+    url.password ||
+    (url.protocol !== "https:" &&
+      !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))
+  ) {
+    throw new Error("BACKEND_API_BASE_URL must use HTTPS or local HTTP.");
+  }
+
   const headers = new Headers(init.headers);
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
@@ -38,7 +48,9 @@ export async function serverApiRequest<T>(
   });
 
   if (!response.ok) {
-    throw new ApiError("Backend API request failed.", response.status);
+    const payload: { error?: { code?: unknown } } | null = await response.json().catch(() => null);
+    const code = payload?.error?.code;
+    throw new ApiError("Backend API request failed.", response.status, typeof code === "string" ? code : undefined);
   }
 
   if (response.status === 204) {

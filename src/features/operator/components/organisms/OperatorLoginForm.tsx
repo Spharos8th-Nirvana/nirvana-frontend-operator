@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useActionState, useState, type FormEvent } from "react";
+
+import { loginOperator } from "@/features/operator/auth/actions";
 
 const inputClassName =
   "w-full rounded-md border border-zinc-400 bg-white px-3 py-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 aria-invalid:border-red-700";
 
 export function OperatorLoginForm() {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [notice, setNotice] = useState("");
+  const [message, action, pending] = useActionState(loginOperator, "");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
     const form = event.currentTarget;
     const emailInput = form.elements.namedItem("email") as HTMLInputElement;
     const passwordInput = form.elements.namedItem("password") as HTMLInputElement;
@@ -29,13 +30,13 @@ export function OperatorLoginForm() {
         : undefined;
 
     setErrors({ email: emailError, password: passwordError });
-    setNotice(emailError || passwordError ? "" : "운영자 로그인은 준비 중입니다.");
+    if (emailError || passwordError || pending) event.preventDefault();
     if (emailError) emailInput.focus();
     else if (passwordError) passwordInput.focus();
   }
 
   return (
-    <form method="post" noValidate onSubmit={handleSubmit} className="mt-7 space-y-5">
+    <form action={action} noValidate onSubmit={handleSubmit} className="mt-7 space-y-5">
       <div className="space-y-2">
         <label htmlFor="operator-email" className="block text-sm font-medium">
           이메일
@@ -80,12 +81,12 @@ export function OperatorLoginForm() {
         )}
       </div>
       <button
-        type="submit"
+        type="submit" disabled={pending}
         className="w-full rounded-md bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
       >
-        로그인
+        {pending ? "로그인 중…" : "로그인"}
       </button>
-      {notice && <p role="status" className="text-sm text-zinc-600">{notice}</p>}
+      {!errors.email && !errors.password && message && <p role="alert" className="text-sm text-red-700">{message}</p>}
     </form>
   );
 }
