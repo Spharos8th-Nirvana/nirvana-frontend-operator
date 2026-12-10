@@ -1,0 +1,89 @@
+/** 운영자 세션과 로그아웃에 필요한 갱신 토큰을 서버 키로 암호화합니다. */
+import "server-only";
+
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+
+export const OPERATOR_SESSION_COOKIE = "nirvana_operator_session";
+
+const accountIdPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const maxCookieLength = 3800;
+const cookieContext = Buffer.from(`${OPERATOR_SESSION_COOKIE}:v1`);
+
+type OperatorSession = {
+  expiresAt: number;
+  accountId: string;
+  refreshToken: string;
+};
+
+function sessionKey() {
+  const value = process.env.OPERATOR_SESSION_SECRET;
+  if (!value || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  const key = Buffer.from(value, "base64url");
+  return key.length >= 32 ? createHash("sha256").update(key).digest() : null;
+}
+
+export function isOperatorSessionConfigured() {
+  return sessionKey() !== null;
+}
+
+export function createOperatorSessionToken(
+  accountId: string,
+  expiresIn: number,
+  refreshToken: string,
+) {
+  const key = sessionKey();
+  const lifetime = expiresIn * 1000;
+  const expiresAt = Date.now() + lifetime;
+  if (
+    !key ||
+    !accountIdPattern.test(accountId) ||
+    !refreshToken ||
+    !Number.isSafeInteger(expiresIn) ||
+    expiresIn <= 0 ||
+    !Number.isSafeInteger(expiresAt)
+  ) {
+    return null;
+  }
+  const nonce = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, nonce).setAAD(cookieContext);
+  const payload = JSON.stringify({ accountId, expiresAt, refreshToken });
+  const encrypted = Buffer.concat([cipher.update(payload, "utf8"), cipher.final()]);
+  const cookie = `v1.${Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString("base64url")}`;
+  return cookie.length <= maxCookieLength ? { cookie } : null;
+}
+
+export function verifyOperatorSessionToken(cookie: string | undefined): OperatorSession | null {
+  const key = sessionKey();
+  if (!key || !cookie || cookie.length > maxCookieLength) return null;
+  const parts = cookie.match(/^v1\.([A-Za-z0-9_-]+)$/);
+  if (!parts) return null;
+  const payload = Buffer.from(parts[1], "base64url");
+  if (payload.length <= 28 || payload.toString("base64url") !== parts[1]) return null;
+
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", key, payload.subarray(0, 12))
+      .setAAD(cookieContext)
+      .setAuthTag(payload.subarray(12, 28));
+    const data = JSON.parse(
+      Buffer.concat([decipher.update(payload.subarray(28)), decipher.final()]).toString("utf8"),
+    ) as Partial<OperatorSession> | null;
+    if (
+      typeof data?.accountId !== "string" ||
+      !accountIdPattern.test(data.accountId) ||
+      typeof data.refreshToken !== "string" ||
+      !data.refreshToken ||
+      typeof data.expiresAt !== "number" ||
+      !Number.isSafeInteger(data.expiresAt) ||
+      data.expiresAt <= Date.now()
+    ) {
+      return null;
+    }
+    return {
+      accountId: data.accountId,
+      expiresAt: data.expiresAt,
+      refreshToken: data.refreshToken,
+    };
+  } catch {
+    return null;
+  }
+}

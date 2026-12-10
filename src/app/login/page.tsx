@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
+import { getOperatorSession } from "@/features/operator/auth/session";
 import { OperatorLoginForm } from "@/features/operator/components/organisms/OperatorLoginForm";
 
 export const metadata: Metadata = {
   title: "사찰 운영자 로그인",
 };
 
-export default function OperatorLoginPage() {
+export default async function OperatorLoginPage({
+  searchParams,
+}: Readonly<{ searchParams: Promise<{ logout?: string | string[] }> }>) {
+  if (await getOperatorSession()) redirect("/");
+  const { logout } = await searchParams;
   return (
     <main className="mx-auto w-full max-w-md px-4 py-12 sm:py-20">
       <section
@@ -17,6 +23,11 @@ export default function OperatorLoginPage() {
           사찰 운영자 로그인
         </h1>
         <p className="mt-2 text-sm text-zinc-600">등록한 이메일과 비밀번호를 입력해 주세요.</p>
+        {logout === "local" && (
+          <p role="status" className="mt-3 text-sm text-zinc-600">
+            이 브라우저에서는 로그아웃했습니다. 서버 세션 종료는 확인하지 못했습니다.
+          </p>
+        )}
         <OperatorLoginForm />
       </section>
     </main>
