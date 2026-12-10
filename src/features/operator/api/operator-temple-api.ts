@@ -1,0 +1,154 @@
+import "server-only";
+
+import { ApiError, serverApiRequest } from "@/services/api/server-api-client";
+import { toCreateTempleBody, type TempleFormValues } from "@/features/operator/temple/temple-form";
+
+type OperatorSession = { accessToken: string };
+
+export type TempleStatus = "PREPARING" | "ACTIVE" | "INACTIVE" | "CLOSED";
+
+export type Region = { code: string; name: string };
+
+export type MyTemple = {
+  name: string;
+  region: string;
+  postalCode: string;
+  address: string;
+  addressDetail: string | null;
+  contactNumber: string;
+  introduction: string | null;
+  facilities: string | null;
+  status: TempleStatus;
+  maxConcurrentCapacity: number | null;
+  business: { registrationType: "BUSINESS" | "UNIQUE_NUMBER"; registrationNumber: string } | null;
+};
+
+export type MyTempleResult =
+  | { kind: "ok"; temple: MyTemple }
+  | { kind: "not-registered" | "unauthorized" | "forbidden" | "unavailable" };
+
+export type CreateTempleFailure =
+  | "invalid"
+  | "invalid-region"
+  | "not-approved"
+  | "already-registered"
+  | "unauthorized"
+  | "unavailable";
+
+const templeStatuses = new Set<string>(["PREPARING", "ACTIVE", "INACTIVE", "CLOSED"]);
+
+function requestInit(session: OperatorSession, init: RequestInit = {}): RequestInit {
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${session.accessToken}`);
+  return { ...init, headers, redirect: "error", signal: AbortSignal.timeout(10_000) };
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value : null);
+
+function toMyTemple(data: unknown): MyTemple | null {
+  if (!data || typeof data !== "object") return null;
+  const row = data as Record<string, unknown>;
+  const { name, region, postalCode, address, contactNumber, status } = row;
+  if (
+    typeof name !== "string" ||
+    typeof region !== "string" ||
+    typeof postalCode !== "string" ||
+    typeof address !== "string" ||
+    typeof contactNumber !== "string" ||
+    typeof status !== "string" ||
+    !templeStatuses.has(status)
+  ) {
+    return null;
+  }
+
+  const business = row.business as Record<string, unknown> | null | undefined;
+  const hasBusiness =
+    business &&
+    (business.registrationType === "BUSINESS" || business.registrationType === "UNIQUE_NUMBER") &&
+    typeof business.registrationNumber === "string";
+
+  return {
+    name,
+    region,
+    postalCode,
+    address,
+    addressDetail: text(row.addressDetail),
+    contactNumber,
+    introduction: text(row.introduction),
+    facilities: text(row.facilities),
+    status: status as TempleStatus,
+    maxConcurrentCapacity:
+      typeof row.maxConcurrentCapacity === "number" ? row.maxConcurrentCapacity : null,
+    business: hasBusiness
+      ? {
+          registrationType: business.registrationType as "BUSINESS" | "UNIQUE_NUMBER",
+          registrationNumber: business.registrationNumber as string,
+        }
+      : null,
+  };
+}
+
+/** 내 사찰: GET /api/v1/temples/me. 사찰이 없으면 404 TEMPLE_NOT_FOUND */
+export async function getMyTemple(session: OperatorSession): Promise<MyTempleResult> {
+  try {
+    const response = await serverApiRequest<{ success?: unknown; data?: unknown } | null>(
+      "/api/v1/temples/me",
+      requestInit(session),
+    );
+    const temple = response?.success === true ? toMyTemple(response.data) : null;
+    return temple ? { kind: "ok", temple } : { kind: "unavailable" };
+  } catch (error) {
+    if (!(error instanceof ApiError)) return { kind: "unavailable" };
+    if (error.status === 404 && error.code === "TEMPLE_NOT_FOUND") return { kind: "not-registered" };
+    if (error.status === 401) return { kind: "unauthorized" };
+    if (error.status === 403) return { kind: "forbidden" };
+    return { kind: "unavailable" };
+  }
+}
+
+/** 지역 목록: GET /api/v1/regions (공개). 사찰 지역은 이름이 아니라 코드(예: "11")로 저장합니다. */
+export async function getRegions(): Promise<Region[] | null> {
+  try {
+    const response = await serverApiRequest<{ success?: unknown; data?: unknown } | null>(
+      "/api/v1/regions",
+      { redirect: "error", signal: AbortSignal.timeout(10_000) },
+    );
+    const data = response?.data;
+    if (response?.success !== true || !Array.isArray(data)) return null;
+    const regions = data.filter(
+      (item): item is Region =>
+        typeof item?.code === "string" && typeof item?.name === "string",
+    );
+    return regions.length === data.length && regions.length > 0 ? regions : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 사찰 등록: POST /api/v1/temples → 201. 사업자 승인을 받은 운영자만, 승인 1건당 사찰 1곳 */
+export async function createTemple(
+  session: OperatorSession,
+  values: TempleFormValues,
+): Promise<{ kind: "ok" } | { kind: CreateTempleFailure }> {
+  try {
+    await serverApiRequest<unknown>(
+      "/api/v1/temples",
+      requestInit(session, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(toCreateTempleBody(values)),
+      }),
+    );
+    return { kind: "ok" };
+  } catch (error) {
+    if (!(error instanceof ApiError)) return { kind: "unavailable" };
+    if (error.status === 400 && error.code === "INVALID_REGION") return { kind: "invalid-region" };
+    if (error.status === 400) return { kind: "invalid" };
+    if (error.status === 401) return { kind: "unauthorized" };
+    if (error.status === 403 && error.code === "BUSINESS_NOT_APPROVED") return { kind: "not-approved" };
+    if (error.status === 409 && error.code === "TEMPLE_ALREADY_REGISTERED") {
+      return { kind: "already-registered" };
+    }
+    return { kind: "unavailable" };
+  }
+}
