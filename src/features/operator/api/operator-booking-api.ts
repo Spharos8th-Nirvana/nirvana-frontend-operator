@@ -118,7 +118,7 @@ export type BookingParticipant = {
   gender: string | null;
 };
 
-/** 상태 이력 한 줄. createdAt 은 한국 시각 "YYYY-MM-DDTHH:mm:ss" 입니다 */
+/** 상태 이력 한 줄. createdAt 은 UTC 시각 "YYYY-MM-DDTHH:mm:ssZ" 입니다 */
 export type BookingStatusHistory = {
   status: string;
   createdAt: string | null;
