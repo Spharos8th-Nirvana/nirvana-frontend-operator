@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
+import { getCancellationPolicy } from "@/features/operator/api/operator-cancellation-policy-api";
 import { getMyTemple, getRegions } from "@/features/operator/api/operator-temple-api";
 import { requireOperatorSession } from "@/features/operator/auth/session";
+import { OperatorCancellationPolicySection } from "@/features/operator/components/organisms/OperatorCancellationPolicySection";
 import { OperatorTempleCreateForm } from "@/features/operator/components/organisms/OperatorTempleCreateForm";
 import {
   OperatorTempleInfo,
@@ -12,13 +14,18 @@ export const metadata: Metadata = { title: "사찰 설정 · 사찰 운영자" }
 
 export default async function OperatorTemplePage({
   searchParams,
-}: Readonly<{ searchParams: Promise<{ registered?: string }> }>) {
+}: Readonly<{ searchParams: Promise<{ registered?: string; policySaved?: string }> }>) {
   const session = await requireOperatorSession();
-  const [templeResult, regions, { registered }] = await Promise.all([
+  const [templeResult, regions, { registered, policySaved }] = await Promise.all([
     getMyTemple(session),
     getRegions(),
     searchParams,
   ]);
+  // 취소 규정은 사찰 UUID 가 있어야 불러올 수 있어 사찰 조회 뒤에 부릅니다
+  const policyResult =
+    templeResult.kind === "ok"
+      ? await getCancellationPolicy(session, templeResult.temple.templeUuid)
+      : null;
 
   return (
     <main id="operator-main" tabIndex={-1} className="w-full max-w-5xl px-4 py-8 sm:px-8">
@@ -34,7 +41,16 @@ export default async function OperatorTemplePage({
               사찰을 등록했어요. 지금은 준비 중 상태예요.
             </p>
           )}
+          {policySaved === "1" && (
+            <p
+              role="status"
+              className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm break-keep text-emerald-900"
+            >
+              취소 규정을 저장했어요. 이제 프로그램을 등록할 수 있어요.
+            </p>
+          )}
           <OperatorTempleInfo temple={templeResult.temple} regions={regions} />
+          {policyResult && <OperatorCancellationPolicySection result={policyResult} />}
         </>
       )}
 
