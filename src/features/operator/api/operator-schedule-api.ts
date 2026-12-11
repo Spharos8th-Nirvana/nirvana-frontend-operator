@@ -12,6 +12,15 @@ type OperatorSession = { accessToken: string };
 
 export type ProgramImage = { mediaUuid: string; mediaUrl: string; thumbnailed: boolean };
 
+/** 일정표 한 줄. 시각은 한국 시각 "HH:mm" */
+export type ProgramTimetableItem = {
+  dayNo: number;
+  startTime: string;
+  endTime: string;
+  title: string;
+  description: string | null;
+};
+
 /** 프로그램 상세 중 회차 · 사진 화면에 필요한 것만 */
 export type ManagedProgram = {
   programUuid: string;
@@ -22,6 +31,8 @@ export type ManagedProgram = {
   startDate: string | null;
   endDate: string | null;
   images: ProgramImage[];
+  /** 서버가 일차 → 시작 시각 순으로 줍니다 */
+  timetables: ProgramTimetableItem[];
   adminSuspended: boolean;
 };
 
@@ -83,6 +94,20 @@ function toImage(item: unknown): ProgramImage | null {
   return { mediaUuid, mediaUrl, thumbnailed: thumbnailed === true };
 }
 
+function toTimetableItem(item: unknown): ProgramTimetableItem | null {
+  if (!isRecord(item)) return null;
+  const { dayNo, startTime, endTime, title } = item;
+  if (
+    !Number.isInteger(dayNo) ||
+    typeof startTime !== "string" ||
+    typeof endTime !== "string" ||
+    typeof title !== "string"
+  ) {
+    return null;
+  }
+  return { dayNo: dayNo as number, startTime, endTime, title, description: text(item.description) };
+}
+
 function toManagedProgram(data: unknown): ManagedProgram | null {
   if (!isRecord(data)) return null;
   const { programUuid, name, category, status, nights } = data;
@@ -98,6 +123,8 @@ function toManagedProgram(data: unknown): ManagedProgram | null {
   // 백엔드가 노출 순서대로 줍니다
   const images = Array.isArray(data.images) ? data.images.map(toImage) : [];
   if (images.some((image) => image === null)) return null;
+  const timetables = Array.isArray(data.timetables) ? data.timetables.map(toTimetableItem) : [];
+  if (timetables.some((row) => row === null)) return null;
   return {
     programUuid,
     name,
@@ -108,6 +135,7 @@ function toManagedProgram(data: unknown): ManagedProgram | null {
     startDate: text(data.startDate),
     endDate: text(data.endDate),
     images: images as ProgramImage[],
+    timetables: timetables as ProgramTimetableItem[],
     adminSuspended: data.adminSuspended === true,
   };
 }

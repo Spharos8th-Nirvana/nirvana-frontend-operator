@@ -6,6 +6,7 @@ import { getMyProgram, getMySchedules } from "@/features/operator/api/operator-s
 import { requireOperatorSession } from "@/features/operator/auth/session";
 import { OperatorProgramImageManager } from "@/features/operator/components/organisms/OperatorProgramImageManager";
 import { OperatorProgramStatusControl } from "@/features/operator/components/organisms/OperatorProgramStatusControl";
+import { OperatorProgramTimetableSummary } from "@/features/operator/components/organisms/OperatorProgramTimetableSummary";
 import { OperatorScheduleCreateForm } from "@/features/operator/components/organisms/OperatorScheduleCreateForm";
 import { OperatorScheduleList } from "@/features/operator/components/organisms/OperatorScheduleList";
 import { programCategories } from "@/features/operator/program/program-form";
@@ -32,7 +33,12 @@ function minDate(programStartDate: string | null, today: string) {
 }
 
 type Params = { programUuid: string };
-type SearchParams = { scheduleCreated?: string; skipped?: string; updated?: string };
+type SearchParams = {
+  scheduleCreated?: string;
+  skipped?: string;
+  updated?: string;
+  timetableSaved?: string;
+};
 
 // 등록 뒤 돌아온 주소(?scheduleCreated=N&skipped=M)로 안내 문구를 만듭니다
 function scheduleCreatedMessage({ scheduleCreated, skipped }: SearchParams) {
@@ -162,6 +168,12 @@ export default async function OperatorProgramDetailPage({
           <OperatorProgramImageManager
             programUuid={programResult.program.programUuid}
             images={programResult.program.images}
+          />
+
+          <OperatorProgramTimetableSummary
+            programUuid={programResult.program.programUuid}
+            timetables={programResult.program.timetables}
+            saved={query.timetableSaved === "1"}
           />
 
           <section aria-labelledby="schedule-list-title" className="mt-8">
