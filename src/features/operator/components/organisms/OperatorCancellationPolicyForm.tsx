@@ -177,14 +177,21 @@ export function OperatorCancellationPolicyForm({
       </ul>
 
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={addRow}
-          disabled={rows.length >= POLICY_LIMITS.rulesMax || pending}
-          className={smallButtonClassName}
-        >
-          구간 추가 ({rows.length}/{POLICY_LIMITS.rulesMax})
-        </button>
+        <div className="min-w-0 space-y-1">
+          <button
+            type="button"
+            onClick={addRow}
+            disabled={rows.length >= POLICY_LIMITS.rulesMax || pending}
+            className={smallButtonClassName}
+          >
+            구간 추가 ({rows.length}/{POLICY_LIMITS.rulesMax})
+          </button>
+          {rows.length === 1 && (
+            <p className="text-sm break-keep text-zinc-600">
+              구간은 1개 이상 있어야 해서 마지막 구간은 지울 수 없어요. 값을 고쳐서 저장해 주세요.
+            </p>
+          )}
+        </div>
 
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
           {message && (
