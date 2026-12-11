@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getMyProgram, getMySchedules } from "@/features/operator/api/operator-schedule-api";
 import { requireOperatorSession } from "@/features/operator/auth/session";
 import { OperatorProgramImageManager } from "@/features/operator/components/organisms/OperatorProgramImageManager";
+import { OperatorProgramStatusControl } from "@/features/operator/components/organisms/OperatorProgramStatusControl";
 import { OperatorScheduleCreateForm } from "@/features/operator/components/organisms/OperatorScheduleCreateForm";
 import { OperatorScheduleList } from "@/features/operator/components/organisms/OperatorScheduleList";
 import { programCategories } from "@/features/operator/program/program-form";
@@ -97,6 +98,13 @@ export default async function OperatorProgramDetailPage({
               <dd className="font-medium text-zinc-900">{programResult.program.images.length}장</dd>
             </div>
           </dl>
+
+          <OperatorProgramStatusControl
+            programUuid={programResult.program.programUuid}
+            status={programResult.program.status}
+            imageCount={programResult.program.images.length}
+            adminSuspended={programResult.program.adminSuspended}
+          />
 
           {programResult.program.adminSuspended && (
             <p
