@@ -6,19 +6,8 @@ import {
   cancelByLabels,
   toSearchQuery,
   type BookingSearch,
-  type BookingStatus,
 } from "@/features/operator/booking/booking-search";
-
-const statusStyles: Record<BookingStatus, string> = {
-  PENDING_PAYMENT: "bg-amber-50 text-amber-900",
-  CONFIRMED: "bg-emerald-50 text-emerald-900",
-  COMPLETED: "bg-zinc-100 text-zinc-800",
-  CANCELED: "bg-red-50 text-red-800",
-  NOSHOW: "bg-zinc-100 text-zinc-800",
-};
-
-const statusLabel = (status: BookingStatus) =>
-  bookingStatuses.find((option) => option.value === status)?.label ?? status;
+import { OperatorBookingStatusBadge } from "@/features/operator/components/atoms/OperatorBookingStatusBadge";
 
 const inputClassName =
   "w-full min-w-0 rounded-md border border-zinc-400 bg-white px-3 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-emerald-800";
@@ -173,11 +162,7 @@ export function OperatorBookingList({ bookings, search, page, totalPages, totalE
                     {booking.programTitle}
                   </h2>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[booking.status]}`}
-                >
-                  {statusLabel(booking.status)}
-                </span>
+                <OperatorBookingStatusBadge status={booking.status} />
               </div>
 
               <dl className="mt-3 grid min-w-0 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
@@ -199,6 +184,15 @@ export function OperatorBookingList({ bookings, search, page, totalPages, totalE
                   {booking.cancelReason ? ` · ${booking.cancelReason}` : ""}
                 </p>
               )}
+
+              <div className="mt-3 flex justify-end">
+                <Link
+                  href={`/bookings/${booking.bookingUuid}`}
+                  className="rounded-md border border-zinc-400 px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+                >
+                  상세 보기
+                </Link>
+              </div>
             </li>
           ))}
         </ul>
