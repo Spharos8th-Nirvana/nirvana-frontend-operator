@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type {
   ScheduleItem,
   ScheduleProgress,
@@ -62,6 +64,12 @@ export function OperatorScheduleList({
                   {schedule.startTime.slice(0, 5)} ~ {schedule.endTime.slice(0, 5)}
                   {" · "}정원 {schedule.maxCapacity.toLocaleString("ko-KR")}명
                 </p>
+                <Link
+                  href={`/programs/${programUuid}/schedules/${schedule.scheduleUuid}`}
+                  className="mt-2 inline-block text-sm font-medium text-emerald-900 underline underline-offset-2"
+                >
+                  참가자 명단
+                </Link>
               </div>
 
               <div className="flex shrink-0 gap-2">
