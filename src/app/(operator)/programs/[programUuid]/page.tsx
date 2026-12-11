@@ -27,7 +27,20 @@ const programErrorMessages = {
 } as const;
 
 type Params = { programUuid: string };
-type SearchParams = { scheduleCreated?: string };
+type SearchParams = { scheduleCreated?: string; skipped?: string };
+
+// 등록 뒤 돌아온 주소(?scheduleCreated=N&skipped=M)로 안내 문구를 만듭니다
+function scheduleCreatedMessage({ scheduleCreated, skipped }: SearchParams) {
+  if (!scheduleCreated || !/^\d{1,3}$/.test(scheduleCreated)) return null;
+  const created = Number(scheduleCreated);
+  const skippedCount = skipped && /^\d{1,3}$/.test(skipped) ? Number(skipped) : 0;
+  const skippedText =
+    skippedCount > 0
+      ? ` 이미 같은 시작 시각 회차가 있거나 지난 날 ${skippedCount}개는 건너뛰었어요.`
+      : "";
+  if (created === 0) return `새로 만든 회차가 없어요.${skippedText}`;
+  return `회차 ${created}개를 등록했어요.${skippedText}`;
+}
 
 export default async function OperatorProgramDetailPage({
   params,
@@ -39,6 +52,7 @@ export default async function OperatorProgramDetailPage({
   const session = await requireOperatorSession();
   const query = await searchParams;
   const today = todayInSeoul();
+  const createdMessage = scheduleCreatedMessage(query);
 
   const [programResult, scheduleResult] = await Promise.all([
     getMyProgram(session, programUuid),
@@ -115,12 +129,12 @@ export default async function OperatorProgramDetailPage({
             </p>
           )}
 
-          {query.scheduleCreated === "1" && (
+          {createdMessage && (
             <p
               role="status"
               className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm break-keep text-emerald-900"
             >
-              회차를 등록했어요.
+              {createdMessage}
             </p>
           )}
           <OperatorProgramImageManager
