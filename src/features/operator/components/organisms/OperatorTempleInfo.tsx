@@ -90,7 +90,7 @@ function Row({ label, value }: Readonly<{ label: string; value: string | null }>
   );
 }
 
-/** 사찰 설정 화면의 사찰 정보 (조회 전용. 수정은 다음 이슈) */
+/** 사찰 설정 화면의 사찰 정보 (수정은 /temple/edit) */
 export function OperatorTempleInfo({
   temple,
   regions,
@@ -104,9 +104,17 @@ export function OperatorTempleInfo({
         <h2 id="temple-info-title" className="font-semibold text-zinc-900">
           사찰 정보
         </h2>
-        <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-900">
-          {templeStatusLabels[temple.status]}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-900">
+            {templeStatusLabels[temple.status]}
+          </span>
+          <Link
+            href="/temple/edit"
+            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+          >
+            정보 수정
+          </Link>
+        </div>
       </div>
       <dl className="mt-5 grid gap-4 sm:grid-cols-2">
         <Row label="사찰 이름" value={temple.name} />
@@ -139,7 +147,7 @@ export function OperatorTempleInfo({
         />
       </dl>
       <p className="mt-4 text-sm break-keep text-zinc-600">
-        등록번호는 관리자 승인 값이라 바꿀 수 없어요. 사찰 정보 수정은 준비 중이에요.
+        등록번호는 관리자 승인 값이라 바꿀 수 없어요.
       </p>
     </section>
   );
