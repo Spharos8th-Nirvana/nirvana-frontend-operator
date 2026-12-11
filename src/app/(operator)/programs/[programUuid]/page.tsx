@@ -26,6 +26,11 @@ const programErrorMessages = {
   unavailable: "프로그램을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
 } as const;
 
+// 회차 입실일로 고를 수 있는 첫날: 오늘과 프로그램 시작일 중 늦은 날
+function minDate(programStartDate: string | null, today: string) {
+  return programStartDate && programStartDate > today ? programStartDate : today;
+}
+
 type Params = { programUuid: string };
 type SearchParams = { scheduleCreated?: string; skipped?: string };
 
@@ -152,8 +157,12 @@ export default async function OperatorProgramDetailPage({
 
             {scheduleResult.kind === "ok" ? (
               <OperatorScheduleList
+                programUuid={programResult.program.programUuid}
                 schedules={scheduleResult.schedules}
                 totalElements={scheduleResult.totalElements}
+                nights={programResult.program.nights}
+                minDate={minDate(programResult.program.startDate, today)}
+                maxDate={programResult.program.endDate}
               />
             ) : (
               <p
@@ -172,11 +181,7 @@ export default async function OperatorProgramDetailPage({
           <OperatorScheduleCreateForm
             programUuid={programResult.program.programUuid}
             nights={programResult.program.nights}
-            minDate={
-              programResult.program.startDate && programResult.program.startDate > today
-                ? programResult.program.startDate
-                : today
-            }
+            minDate={minDate(programResult.program.startDate, today)}
             maxDate={programResult.program.endDate}
           />
         </>

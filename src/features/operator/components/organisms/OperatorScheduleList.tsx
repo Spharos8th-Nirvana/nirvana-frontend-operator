@@ -3,6 +3,7 @@ import type {
   ScheduleProgress,
   ScheduleStatus,
 } from "@/features/operator/api/operator-schedule-api";
+import { OperatorScheduleItemControls } from "./OperatorScheduleItemControls";
 
 const statusLabels: Record<ScheduleStatus, string> = {
   ACTIVE: "판매 중",
@@ -17,11 +18,22 @@ const progressLabels: Record<ScheduleProgress, string> = {
 };
 
 type Props = {
+  programUuid: string;
   schedules: ScheduleItem[];
   totalElements: number;
+  nights: number;
+  minDate: string;
+  maxDate: string | null;
 };
 
-export function OperatorScheduleList({ schedules, totalElements }: Props) {
+export function OperatorScheduleList({
+  programUuid,
+  schedules,
+  totalElements,
+  nights,
+  minDate,
+  maxDate,
+}: Props) {
   if (schedules.length === 0) {
     return (
       <p className="mt-4 rounded-lg border border-dashed border-zinc-300 px-4 py-8 text-center text-sm break-keep text-zinc-600">
@@ -68,6 +80,14 @@ export function OperatorScheduleList({ schedules, totalElements }: Props) {
                   {statusLabels[schedule.status]}
                 </span>
               </div>
+
+              <OperatorScheduleItemControls
+                programUuid={programUuid}
+                schedule={schedule}
+                nights={nights}
+                minDate={minDate}
+                maxDate={maxDate}
+              />
             </li>
           );
         })}
