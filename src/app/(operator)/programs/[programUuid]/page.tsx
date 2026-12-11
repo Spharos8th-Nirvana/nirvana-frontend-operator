@@ -1,0 +1,159 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { getMyProgram, getMySchedules } from "@/features/operator/api/operator-schedule-api";
+import { requireOperatorSession } from "@/features/operator/auth/session";
+import { OperatorScheduleCreateForm } from "@/features/operator/components/organisms/OperatorScheduleCreateForm";
+import { OperatorScheduleList } from "@/features/operator/components/organisms/OperatorScheduleList";
+import { programCategories } from "@/features/operator/program/program-form";
+
+export const metadata: Metadata = { title: "프로그램 상세 · 사찰 운영자" };
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// 오늘 날짜(한국 시간) "YYYY-MM-DD"
+function todayInSeoul() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+}
+
+const programErrorMessages = {
+  "not-found": "프로그램을 찾을 수 없어요. 목록에서 다시 선택해 주세요.",
+  unauthorized: "로그인이 끝났어요. 다시 로그인해 주세요.",
+  forbidden: "이 프로그램을 볼 권한이 없어요.",
+  unavailable: "프로그램을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+} as const;
+
+type Params = { programUuid: string };
+type SearchParams = { scheduleCreated?: string };
+
+export default async function OperatorProgramDetailPage({
+  params,
+  searchParams,
+}: Readonly<{ params: Promise<Params>; searchParams: Promise<SearchParams> }>) {
+  const { programUuid } = await params;
+  if (!UUID_PATTERN.test(programUuid)) notFound();
+
+  const session = await requireOperatorSession();
+  const query = await searchParams;
+  const today = todayInSeoul();
+
+  const [programResult, scheduleResult] = await Promise.all([
+    getMyProgram(session, programUuid),
+    getMySchedules(session, programUuid, today),
+  ]);
+
+  return (
+    <main
+      id="operator-main"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8 sm:px-8"
+    >
+      <Link href="/programs" className="text-sm font-medium text-emerald-900 underline">
+        ← 프로그램 목록
+      </Link>
+
+      {programResult.kind !== "ok" ? (
+        <p
+          role="status"
+          className="mt-5 rounded-md bg-amber-50 px-4 py-3 text-sm break-keep text-amber-900"
+        >
+          {programErrorMessages[programResult.kind]}
+        </p>
+      ) : (
+        <>
+          <div className="mt-4 flex min-w-0 flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-zinc-600">
+                {programCategories.find((item) => item.value === programResult.program.category)
+                  ?.label ?? "프로그램"}
+              </p>
+              <h1 className="mt-1 text-2xl font-bold break-words">{programResult.program.name}</h1>
+            </div>
+
+            <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
+              {programResult.program.status === "ACTIVE" ? "판매 중" : "판매 중지"}
+            </span>
+          </div>
+
+          <dl className="mt-4 grid min-w-0 gap-x-6 gap-y-2 rounded-lg border border-zinc-200 bg-white p-4 text-sm sm:grid-cols-3">
+            <div className="min-w-0">
+              <dt className="text-zinc-600">숙박</dt>
+              <dd className="font-medium text-zinc-900">
+                {programResult.program.nights === 0 ? "당일" : `${programResult.program.nights}박`}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-zinc-600">운영 기간</dt>
+              <dd className="font-medium text-zinc-900">
+                {programResult.program.startDate ?? "시작일 없음"}
+                {" ~ "}
+                {programResult.program.endDate ?? "종료일 없음"}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-zinc-600">사진</dt>
+              <dd className="font-medium text-zinc-900">{programResult.program.imageCount}장</dd>
+            </div>
+          </dl>
+
+          {programResult.program.adminSuspended && (
+            <p
+              role="status"
+              className="mt-4 rounded-md bg-amber-50 px-4 py-3 text-sm break-keep text-amber-900"
+            >
+              관리자가 이 프로그램의 판매를 멈췄어요. 자세한 내용은 관리자에게 문의해 주세요.
+            </p>
+          )}
+
+          {query.scheduleCreated === "1" && (
+            <p
+              role="status"
+              className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm break-keep text-emerald-900"
+            >
+              회차를 등록했어요.
+            </p>
+          )}
+
+          <section aria-labelledby="schedule-list-title" className="mt-8">
+            <h2 id="schedule-list-title" className="text-lg font-semibold text-zinc-900">
+              다가오는 회차
+            </h2>
+            <p className="mt-1 text-sm break-keep text-zinc-600">
+              오늘({today}) 이후에 시작하는 회차예요.
+            </p>
+
+            {scheduleResult.kind === "ok" ? (
+              <OperatorScheduleList
+                schedules={scheduleResult.schedules}
+                totalElements={scheduleResult.totalElements}
+              />
+            ) : (
+              <p
+                role="status"
+                className="mt-4 rounded-md bg-amber-50 px-4 py-3 text-sm break-keep text-amber-900"
+              >
+                {scheduleResult.kind === "unauthorized"
+                  ? "로그인이 끝났어요. 다시 로그인해 주세요."
+                  : scheduleResult.kind === "forbidden"
+                    ? "회차 목록을 볼 권한이 없어요."
+                    : "회차 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."}
+              </p>
+            )}
+          </section>
+
+          <OperatorScheduleCreateForm
+            programUuid={programResult.program.programUuid}
+            nights={programResult.program.nights}
+            minDate={
+              programResult.program.startDate && programResult.program.startDate > today
+                ? programResult.program.startDate
+                : today
+            }
+            maxDate={programResult.program.endDate}
+          />
+        </>
+      )}
+    </main>
+  );
+}

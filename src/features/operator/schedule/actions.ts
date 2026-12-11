@@ -1,0 +1,93 @@
+"use server";
+
+/** 회차 등록. 세션과 프로그램(박수)을 서버에서 다시 확인한 뒤 program-temple에 요청합니다. */
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import {
+  createSchedule,
+  getMyProgram,
+  type CreateScheduleFailure,
+} from "@/features/operator/api/operator-schedule-api";
+import { getOperatorSession } from "@/features/operator/auth/session";
+
+import {
+  scheduleFieldNames,
+  validateScheduleForm,
+  type ScheduleFormErrors,
+  type ScheduleFormValues,
+} from "./schedule-form";
+
+export type ScheduleFormState = { message: string; errors?: ScheduleFormErrors };
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const failureMessages: Record<CreateScheduleFailure, string> = {
+  invalid: "입력한 내용을 다시 확인해 주세요.",
+  "invalid-period": "끝 날짜 · 시각이 시작보다 빠를 수 없어요.",
+  "in-past": "이미 지난 시각으로는 회차를 열 수 없어요.",
+  "out-of-program-period": "입실일이 프로그램 운영 기간을 벗어나요.",
+  "nights-mismatch": "회차 박수가 프로그램 박수와 달라요. 새로고침 후 다시 시도해 주세요.",
+  duplicated: "같은 날 같은 시작 시각의 회차가 이미 있어요.",
+  "capacity-not-set": "사찰 설정에 동시 수용 인원이 없어 회차를 열 수 없어요.",
+  "capacity-exceeded": "같은 시간대 회차 정원의 합이 사찰 동시 수용 인원을 넘어요.",
+  "not-found": "프로그램을 찾을 수 없어요. 목록에서 다시 선택해 주세요.",
+  unauthorized: "로그인이 끝났어요. 다시 로그인해 주세요.",
+  forbidden: "회차는 사찰 대표 운영자만 등록할 수 있어요.",
+  unavailable: "지금은 등록할 수 없어요. 잠시 후 다시 시도해 주세요.",
+};
+
+const fieldByFailure: Partial<Record<CreateScheduleFailure, keyof ScheduleFormValues>> = {
+  "in-past": "operationStartDate",
+  "out-of-program-period": "operationStartDate",
+  duplicated: "startTime",
+  "invalid-period": "endTime",
+  "capacity-exceeded": "maxCapacity",
+};
+
+export async function registerSchedule(
+  _previous: ScheduleFormState,
+  formData: FormData,
+): Promise<ScheduleFormState> {
+  const programUuid = formData.get("programUuid");
+  if (typeof programUuid !== "string" || !UUID_PATTERN.test(programUuid)) {
+    return { message: failureMessages["not-found"] };
+  }
+
+  const values = Object.fromEntries(
+    scheduleFieldNames.map((name) => {
+      const value = formData.get(name);
+      return [name, typeof value === "string" ? value : ""];
+    }),
+  ) as ScheduleFormValues;
+
+  const session = await getOperatorSession();
+  if (!session) return { message: failureMessages.unauthorized };
+
+  // 박수는 화면에서 받지 않고 서버에서 프로그램을 다시 읽어 씁니다
+  const programResult = await getMyProgram(session, programUuid);
+  if (programResult.kind !== "ok") {
+    return {
+      message:
+        programResult.kind === "unavailable"
+          ? failureMessages.unavailable
+          : failureMessages[programResult.kind],
+    };
+  }
+  const { nights } = programResult.program;
+
+  const errors = validateScheduleForm(values, nights);
+  if (Object.values(errors).some(Boolean)) {
+    return { message: "입력한 내용을 다시 확인해 주세요.", errors };
+  }
+
+  const result = await createSchedule(session, programUuid, values, nights);
+  if (result.kind !== "ok") {
+    const field = fieldByFailure[result.kind];
+    const message = failureMessages[result.kind];
+    return field ? { message, errors: { [field]: message } } : { message };
+  }
+
+  revalidatePath(`/programs/${programUuid}`);
+  redirect(`/programs/${programUuid}?scheduleCreated=1`);
+}
