@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { getMyProgram, getMySchedules } from "@/features/operator/api/operator-schedule-api";
 import { requireOperatorSession } from "@/features/operator/auth/session";
+import { OperatorProgramImageManager } from "@/features/operator/components/organisms/OperatorProgramImageManager";
 import { OperatorScheduleCreateForm } from "@/features/operator/components/organisms/OperatorScheduleCreateForm";
 import { OperatorScheduleList } from "@/features/operator/components/organisms/OperatorScheduleList";
 import { programCategories } from "@/features/operator/program/program-form";
@@ -93,7 +94,7 @@ export default async function OperatorProgramDetailPage({
             </div>
             <div className="min-w-0">
               <dt className="text-zinc-600">사진</dt>
-              <dd className="font-medium text-zinc-900">{programResult.program.imageCount}장</dd>
+              <dd className="font-medium text-zinc-900">{programResult.program.images.length}장</dd>
             </div>
           </dl>
 
@@ -114,6 +115,10 @@ export default async function OperatorProgramDetailPage({
               회차를 등록했어요.
             </p>
           )}
+          <OperatorProgramImageManager
+            programUuid={programResult.program.programUuid}
+            images={programResult.program.images}
+          />
 
           <section aria-labelledby="schedule-list-title" className="mt-8">
             <h2 id="schedule-list-title" className="text-lg font-semibold text-zinc-900">

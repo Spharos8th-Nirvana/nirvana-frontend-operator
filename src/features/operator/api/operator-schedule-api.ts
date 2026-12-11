@@ -8,7 +8,9 @@ import {
 
 type OperatorSession = { accessToken: string };
 
-/** 프로그램 상세 중 회차 화면에 필요한 것만 */
+export type ProgramImage = { mediaUuid: string; mediaUrl: string; thumbnailed: boolean };
+
+/** 프로그램 상세 중 회차 · 사진 화면에 필요한 것만 */
 export type ManagedProgram = {
   programUuid: string;
   name: string;
@@ -17,7 +19,7 @@ export type ManagedProgram = {
   nights: number;
   startDate: string | null;
   endDate: string | null;
-  imageCount: number;
+  images: ProgramImage[];
   adminSuspended: boolean;
 };
 
@@ -68,6 +70,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const text = (value: unknown) => (typeof value === "string" ? value : null);
 
+function toImage(item: unknown): ProgramImage | null {
+  if (!isRecord(item)) return null;
+  const { mediaUuid, mediaUrl, thumbnailed } = item;
+  if (typeof mediaUuid !== "string" || typeof mediaUrl !== "string") return null;
+  return { mediaUuid, mediaUrl, thumbnailed: thumbnailed === true };
+}
+
 function toManagedProgram(data: unknown): ManagedProgram | null {
   if (!isRecord(data)) return null;
   const { programUuid, name, category, status, nights } = data;
@@ -80,6 +89,9 @@ function toManagedProgram(data: unknown): ManagedProgram | null {
   ) {
     return null;
   }
+  // 백엔드가 노출 순서대로 줍니다
+  const images = Array.isArray(data.images) ? data.images.map(toImage) : [];
+  if (images.some((image) => image === null)) return null;
   return {
     programUuid,
     name,
@@ -89,7 +101,7 @@ function toManagedProgram(data: unknown): ManagedProgram | null {
     nights: (nights as number | null) ?? 0,
     startDate: text(data.startDate),
     endDate: text(data.endDate),
-    imageCount: Array.isArray(data.images) ? data.images.length : 0,
+    images: images as ProgramImage[],
     adminSuspended: data.adminSuspended === true,
   };
 }
