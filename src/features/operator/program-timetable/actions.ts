@@ -5,7 +5,7 @@
  * 박수는 화면 값 대신 서버에서 프로그램을 다시 조회해 확인합니다.
  */
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { RedirectType, redirect } from "next/navigation";
 
 import {
   replaceProgramTimetables,
@@ -90,5 +90,6 @@ export async function saveProgramTimetable(
   }
 
   revalidatePath(`/programs/${programUuid}`);
-  redirect(`/programs/${programUuid}?timetableSaved=1`);
+  // 수정 화면 기록을 상세로 바꿔치기: 뒤로 가기로 저장 전 화면이 다시 나오지 않게
+  redirect(`/programs/${programUuid}?timetableSaved=1`, RedirectType.replace);
 }
