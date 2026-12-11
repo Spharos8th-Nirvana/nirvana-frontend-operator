@@ -113,6 +113,13 @@ export function OperatorProgramList({ programs, page, totalPages, status, keywor
                   외국어 지원: {program.languageSupport ? "가능" : "없음"}
                 </p>
               )}
+
+              <Link
+                href={`/programs/${program.programUuid}`}
+                className="mt-3 inline-block rounded-md border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+              >
+                회차 관리 →
+              </Link>
             </li>
           ))}
         </ul>
