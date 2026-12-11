@@ -57,8 +57,7 @@ export const programFieldNames: (keyof ProgramFormValues)[] = [
 ];
 
 const tooLong = (value: string, max: number) => [...value].length > max;
-const lengthError = (max: number) =>
-  `최대 ${max.toLocaleString("ko-KR")}자까지 입력할 수 있어요.`;
+const lengthError = (max: number) => `최대 ${max.toLocaleString("ko-KR")}자까지 입력할 수 있어요.`;
 
 export function validateProgramForm(values: ProgramFormValues): ProgramFormErrors {
   const errors: ProgramFormErrors = {};
@@ -129,11 +128,11 @@ export function toCreateProgramBody(values: ProgramFormValues, templeUuid: strin
     nights: values.nights.trim() ? Number(values.nights) : undefined,
     dietType: optional(values.dietType),
     languageSupport:
-        values.languageSupport === "true"
+      values.languageSupport === "true"
         ? true
         : values.languageSupport === "false"
-            ? false
-            : undefined,
+          ? false
+          : undefined,
     intensity: optional(values.intensity),
     startDate: optional(values.startDate),
     endDate: optional(values.endDate),
@@ -142,7 +141,5 @@ export function toCreateProgramBody(values: ProgramFormValues, templeUuid: strin
     contactEmail: optional(values.contactEmail),
   };
 
-  return Object.fromEntries(
-    Object.entries(body).filter(([, value]) => value !== undefined),
-  );
+  return Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined));
 }

@@ -1,8 +1,18 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 
-import { updateOperatorPassword, type PasswordFormState } from "@/features/operator/profile/actions";
+import {
+  updateOperatorPassword,
+  type PasswordFormState,
+} from "@/features/operator/profile/actions";
 import {
   passwordRuleText,
   validatePasswordChange,
@@ -32,7 +42,8 @@ export function OperatorPasswordForm() {
   useEffect(() => {
     if (state.status === "success") formRef.current?.reset();
     const firstError = fields.find(({ name }) => state.errors?.[name]);
-    if (firstError) formRef.current?.querySelector<HTMLInputElement>(`[name="${firstError.name}"]`)?.focus();
+    if (firstError)
+      formRef.current?.querySelector<HTMLInputElement>(`[name="${firstError.name}"]`)?.focus();
   }, [state]);
 
   // form action을 그대로 쓰면 React가 제출 뒤 칸을 모두 비웁니다.
@@ -58,16 +69,25 @@ export function OperatorPasswordForm() {
   }
 
   return (
-    <section aria-labelledby="profile-password-title" className="rounded-xl border border-zinc-200 bg-white p-5">
-      <h2 id="profile-password-title" className="font-semibold text-zinc-900">비밀번호 변경</h2>
-      <p id="profile-password-rule" className="mt-1 text-sm break-keep text-zinc-600">{passwordRuleText}</p>
+    <section
+      aria-labelledby="profile-password-title"
+      className="rounded-xl border border-zinc-200 bg-white p-5"
+    >
+      <h2 id="profile-password-title" className="font-semibold text-zinc-900">
+        비밀번호 변경
+      </h2>
+      <p id="profile-password-rule" className="mt-1 text-sm break-keep text-zinc-600">
+        {passwordRuleText}
+      </p>
       <form ref={formRef} noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
         {fields.map(({ name, label, autoComplete }) => {
           const id = `profile-${name}`;
           const error = errors[name];
           return (
             <div key={name} className="space-y-2">
-              <label htmlFor={id} className="block text-sm font-medium text-zinc-700">{label}</label>
+              <label htmlFor={id} className="block text-sm font-medium text-zinc-700">
+                {label}
+              </label>
               <input
                 id={id}
                 name={name}
@@ -76,14 +96,21 @@ export function OperatorPasswordForm() {
                 maxLength={128}
                 aria-invalid={Boolean(error)}
                 aria-describedby={
-                  [name === "newPassword" ? "profile-password-rule" : "", error ? `${id}-error` : ""]
+                  [
+                    name === "newPassword" ? "profile-password-rule" : "",
+                    error ? `${id}-error` : "",
+                  ]
                     .filter(Boolean)
                     .join(" ") || undefined
                 }
                 onChange={() => setClientErrors((current) => ({ ...current, [name]: undefined }))}
                 className={inputClassName}
               />
-              {error && <p id={`${id}-error`} role="alert" className="text-sm text-red-700">{error}</p>}
+              {error && (
+                <p id={`${id}-error`} role="alert" className="text-sm text-red-700">
+                  {error}
+                </p>
+              )}
             </div>
           );
         })}
@@ -91,7 +118,11 @@ export function OperatorPasswordForm() {
           {state.message && !state.errors && !hasClientErrors && (
             <p
               role={state.status === "error" ? "alert" : "status"}
-              className={state.status === "error" ? "text-sm break-keep text-red-700" : "text-sm break-keep text-emerald-800"}
+              className={
+                state.status === "error"
+                  ? "text-sm break-keep text-red-700"
+                  : "text-sm break-keep text-emerald-800"
+              }
             >
               {state.message}
             </p>

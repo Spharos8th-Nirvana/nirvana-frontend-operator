@@ -81,12 +81,17 @@ export function OperatorLoginForm() {
         )}
       </div>
       <button
-        type="submit" disabled={pending}
+        type="submit"
+        disabled={pending}
         className="w-full rounded-md bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
       >
         {pending ? "로그인 중…" : "로그인"}
       </button>
-      {!errors.email && !errors.password && message && <p role="alert" className="text-sm text-red-700">{message}</p>}
+      {!errors.email && !errors.password && message && (
+        <p role="alert" className="text-sm text-red-700">
+          {message}
+        </p>
+      )}
     </form>
   );
 }

@@ -20,13 +20,7 @@ type Props = {
   keyword: string;
 };
 
-export function OperatorProgramList({
-  programs,
-  page,
-  totalPages,
-  status,
-  keyword,
-}: Props) {
+export function OperatorProgramList({ programs, page, totalPages, status, keyword }: Props) {
   function pageUrl(nextPage: number) {
     const query = new URLSearchParams({ page: String(nextPage) });
 
@@ -38,10 +32,7 @@ export function OperatorProgramList({
 
   return (
     <>
-      <form
-        action="/programs"
-        className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]"
-      >
+      <form action="/programs" className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
         <label className="sr-only" htmlFor="program-keyword">
           프로그램 이름 검색
         </label>
@@ -95,13 +86,11 @@ export function OperatorProgramList({
                     {program.templeName ?? "사찰"}
                     {program.region ? ` · ${program.region}` : ""}
                   </p>
-                  <h2 className="mt-1 break-words font-semibold text-zinc-900">
-                    {program.name}
-                  </h2>
+                  <h2 className="mt-1 break-words font-semibold text-zinc-900">{program.name}</h2>
                 </div>
 
                 <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
-                    {program.status === "ACTIVE" ? "판매 중" : "판매 중지"}
+                  {program.status === "ACTIVE" ? "판매 중" : "판매 중지"}
                 </span>
               </div>
 

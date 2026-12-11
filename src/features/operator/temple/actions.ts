@@ -4,10 +4,18 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createTemple, type CreateTempleFailure } from "@/features/operator/api/operator-temple-api";
+import {
+  createTemple,
+  type CreateTempleFailure,
+} from "@/features/operator/api/operator-temple-api";
 import { getOperatorSession } from "@/features/operator/auth/session";
 
-import { templeFieldNames, validateTempleForm, type TempleFormErrors, type TempleFormValues } from "./temple-form";
+import {
+  templeFieldNames,
+  validateTempleForm,
+  type TempleFormErrors,
+  type TempleFormValues,
+} from "./temple-form";
 
 export type TempleFormState = { message: string; errors?: TempleFormErrors };
 
@@ -41,7 +49,10 @@ export async function registerTemple(
 
   const result = await createTemple(session, values);
   if (result.kind === "invalid-region") {
-    return { message: failureMessages["invalid-region"], errors: { region: failureMessages["invalid-region"] } };
+    return {
+      message: failureMessages["invalid-region"],
+      errors: { region: failureMessages["invalid-region"] },
+    };
   }
   if (result.kind !== "ok") return { message: failureMessages[result.kind] };
 

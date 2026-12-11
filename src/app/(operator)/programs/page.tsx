@@ -21,14 +21,9 @@ export default async function OperatorProgramsPage({
   const session = await requireOperatorSession();
   const params = await searchParams;
 
-  const requestedPage = /^\d+$/.test(params.page ?? "")
-    ? Number(params.page)
-    : 0;
+  const requestedPage = /^\d+$/.test(params.page ?? "") ? Number(params.page) : 0;
   const page = Math.min(requestedPage, 10_000);
-  const status =
-    params.status === "ACTIVE" || params.status === "SUSPENDED"
-      ? params.status
-      : "";
+  const status = params.status === "ACTIVE" || params.status === "SUSPENDED" ? params.status : "";
   const keyword = (params.keyword ?? "").slice(0, 50);
 
   const [templeResult, programResult] = await Promise.all([
@@ -63,7 +58,8 @@ export default async function OperatorProgramsPage({
           role="status"
           className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm break-keep text-emerald-900"
         >
-          프로그램을 등록했어요. 판매 중지 상태로 저장됐어요. 사진과 회차를 준비한 뒤 판매를 시작할 수 있어요.
+          프로그램을 등록했어요. 판매 중지 상태로 저장됐어요. 사진과 회차를 준비한 뒤 판매를 시작할
+          수 있어요.
         </p>
       )}
 
@@ -99,10 +95,7 @@ export default async function OperatorProgramsPage({
           <p className="mt-2 text-sm break-keep text-zinc-700">
             사찰 등록이 완료되면 프로그램을 만들 수 있어요. 사찰 정보를 먼저 확인해 주세요.
           </p>
-          <a
-            className="mt-3 inline-block font-medium text-emerald-900 underline"
-            href="/temple"
-          >
+          <a className="mt-3 inline-block font-medium text-emerald-900 underline" href="/temple">
             사찰 설정으로 이동
           </a>
         </section>

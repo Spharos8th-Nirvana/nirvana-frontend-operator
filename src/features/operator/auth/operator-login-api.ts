@@ -1,6 +1,10 @@
 import "server-only";
 
-import { ApiError, BackendConfigurationError, serverApiRequest } from "@/services/api/server-api-client";
+import {
+  ApiError,
+  BackendConfigurationError,
+  serverApiRequest,
+} from "@/services/api/server-api-client";
 
 type LoginPayload = {
   success?: unknown;

@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createProgram, type CreateProgramFailure } from "@/features/operator/api/operator-program-api";
+import {
+  createProgram,
+  type CreateProgramFailure,
+} from "@/features/operator/api/operator-program-api";
 import { getMyTemple } from "@/features/operator/api/operator-temple-api";
 import { getOperatorSession } from "@/features/operator/auth/session";
 import {
@@ -59,11 +62,7 @@ export async function registerProgram(
     };
   }
 
-  const result = await createProgram(
-    session,
-    values,
-    templeResult.temple.templeUuid,
-  );
+  const result = await createProgram(session, values, templeResult.temple.templeUuid);
 
   if (result.kind !== "ok") {
     return { message: failureMessages[result.kind] };

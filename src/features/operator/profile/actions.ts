@@ -16,7 +16,11 @@ import {
   type PasswordChangeErrors,
 } from "./validate-profile";
 
-export type NameFormState = { status: "idle" | "success" | "error"; message: string; name?: string };
+export type NameFormState = {
+  status: "idle" | "success" | "error";
+  message: string;
+  name?: string;
+};
 
 export type PasswordFormState = {
   status: "idle" | "success" | "error";

@@ -1,6 +1,11 @@
 import Link from "next/link";
 
-import type { MyTemple, MyTempleResult, Region, TempleStatus } from "@/features/operator/api/operator-temple-api";
+import type {
+  MyTemple,
+  MyTempleResult,
+  Region,
+  TempleStatus,
+} from "@/features/operator/api/operator-temple-api";
 
 export const templeStatusLabels: Record<TempleStatus, string> = {
   PREPARING: "준비 중",
@@ -20,7 +25,9 @@ export const templeNotices: Record<Exclude<MyTempleResult["kind"], "ok">, string
 
 /** 123-45-67890 형태로 보여 줍니다 (사업자 등록번호·고유번호 모두 10자리) */
 function formatRegistrationNumber(value: string) {
-  return /^\d{10}$/.test(value) ? `${value.slice(0, 3)}-${value.slice(3, 5)}-${value.slice(5)}` : value;
+  return /^\d{10}$/.test(value)
+    ? `${value.slice(0, 3)}-${value.slice(3, 5)}-${value.slice(5)}`
+    : value;
 }
 
 export function regionName(code: string, regions: Region[] | null) {
@@ -33,8 +40,13 @@ export function OperatorTempleSummary({
   regions,
 }: Readonly<{ result: MyTempleResult; regions: Region[] | null }>) {
   return (
-    <section aria-labelledby="operator-temple-title" className="mt-6 max-w-md rounded-xl border border-zinc-200 bg-white p-5">
-      <h2 id="operator-temple-title" className="font-semibold text-zinc-900">내 사찰</h2>
+    <section
+      aria-labelledby="operator-temple-title"
+      className="mt-6 max-w-md rounded-xl border border-zinc-200 bg-white p-5"
+    >
+      <h2 id="operator-temple-title" className="font-semibold text-zinc-900">
+        내 사찰
+      </h2>
       {result.kind === "ok" ? (
         <dl className="mt-4 space-y-3 text-sm">
           <div>
@@ -53,7 +65,9 @@ export function OperatorTempleSummary({
           </div>
         </dl>
       ) : (
-        <p role="status" className="mt-3 text-sm break-keep text-zinc-700">{templeNotices[result.kind]}</p>
+        <p role="status" className="mt-3 text-sm break-keep text-zinc-700">
+          {templeNotices[result.kind]}
+        </p>
       )}
       {(result.kind === "ok" || result.kind === "not-registered") && (
         <Link
@@ -77,11 +91,19 @@ function Row({ label, value }: Readonly<{ label: string; value: string | null }>
 }
 
 /** 사찰 설정 화면의 사찰 정보 (조회 전용. 수정은 다음 이슈) */
-export function OperatorTempleInfo({ temple, regions }: Readonly<{ temple: MyTemple; regions: Region[] | null }>) {
+export function OperatorTempleInfo({
+  temple,
+  regions,
+}: Readonly<{ temple: MyTemple; regions: Region[] | null }>) {
   return (
-    <section aria-labelledby="temple-info-title" className="mt-6 rounded-xl border border-zinc-200 bg-white p-5">
+    <section
+      aria-labelledby="temple-info-title"
+      className="mt-6 rounded-xl border border-zinc-200 bg-white p-5"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="temple-info-title" className="font-semibold text-zinc-900">사찰 정보</h2>
+        <h2 id="temple-info-title" className="font-semibold text-zinc-900">
+          사찰 정보
+        </h2>
         <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-900">
           {templeStatusLabels[temple.status]}
         </span>
@@ -92,7 +114,10 @@ export function OperatorTempleInfo({ temple, regions }: Readonly<{ temple: MyTem
         <Row label="우편번호" value={temple.postalCode} />
         <Row label="연락처" value={temple.contactNumber} />
         <div className="sm:col-span-2">
-          <Row label="주소" value={[temple.address, temple.addressDetail].filter(Boolean).join(" ")} />
+          <Row
+            label="주소"
+            value={[temple.address, temple.addressDetail].filter(Boolean).join(" ")}
+          />
         </div>
         <div className="sm:col-span-2">
           <Row label="사찰 소개" value={temple.introduction} />
@@ -105,8 +130,12 @@ export function OperatorTempleInfo({ temple, regions }: Readonly<{ temple: MyTem
           value={temple.maxConcurrentCapacity === null ? null : `${temple.maxConcurrentCapacity}명`}
         />
         <Row
-          label={temple.business ? registrationTypeLabels[temple.business.registrationType] : "등록번호"}
-          value={temple.business ? formatRegistrationNumber(temple.business.registrationNumber) : null}
+          label={
+            temple.business ? registrationTypeLabels[temple.business.registrationType] : "등록번호"
+          }
+          value={
+            temple.business ? formatRegistrationNumber(temple.business.registrationNumber) : null
+          }
         />
       </dl>
       <p className="mt-4 text-sm break-keep text-zinc-600">
