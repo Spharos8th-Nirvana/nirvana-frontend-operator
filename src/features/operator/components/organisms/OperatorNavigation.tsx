@@ -4,6 +4,7 @@ const links = [
   { href: "/", label: "대시보드" },
   { href: "/temple", label: "사찰 설정" },
   { href: "/programs", label: "프로그램" },
+  { href: "/bookings", label: "예약" },
   { href: "/profile", label: "내 프로필" },
 ];
 
