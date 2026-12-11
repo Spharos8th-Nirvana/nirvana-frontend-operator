@@ -10,6 +10,7 @@ export type TempleStatus = "PREPARING" | "ACTIVE" | "INACTIVE" | "CLOSED";
 export type Region = { code: string; name: string };
 
 export type MyTemple = {
+  templeUuid: string;
   name: string;
   region: string;
   postalCode: string;
@@ -48,8 +49,9 @@ const text = (value: unknown) => (typeof value === "string" ? value : null);
 function toMyTemple(data: unknown): MyTemple | null {
   if (!data || typeof data !== "object") return null;
   const row = data as Record<string, unknown>;
-  const { name, region, postalCode, address, contactNumber, status } = row;
+  const { templeUuid, name, region, postalCode, address, contactNumber, status } = row;
   if (
+    typeof templeUuid !== "string" ||
     typeof name !== "string" ||
     typeof region !== "string" ||
     typeof postalCode !== "string" ||
@@ -68,6 +70,7 @@ function toMyTemple(data: unknown): MyTemple | null {
     typeof business.registrationNumber === "string";
 
   return {
+    templeUuid,
     name,
     region,
     postalCode,
