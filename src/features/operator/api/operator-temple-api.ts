@@ -156,3 +156,37 @@ export async function createTemple(
     return { kind: "unavailable" };
   }
 }
+
+export type UpdateTempleFailure =
+  "invalid" | "invalid-region" | "not-found" | "unauthorized" | "forbidden" | "unavailable";
+
+/** 사찰 정보 수정: PATCH /api/v1/temples/{templeUuid} (바뀐 칸만 보냄) */
+export async function updateTemple(
+  session: OperatorSession,
+  templeUuid: string,
+  body: Record<string, string | number>,
+): Promise<{ kind: "ok" } | { kind: UpdateTempleFailure }> {
+  try {
+    await serverApiRequest<unknown>(
+      `/api/v1/temples/${encodeURIComponent(templeUuid)}`,
+      requestInit(session, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+    return { kind: "ok" };
+  } catch (error) {
+    if (!(error instanceof ApiError)) return { kind: "unavailable" };
+    console.error("[temple] 사찰 수정 API 실패", {
+      status: error.status,
+      code: error.code ?? "UNKNOWN",
+    });
+    if (error.status === 400 && error.code === "INVALID_REGION") return { kind: "invalid-region" };
+    if (error.status === 400) return { kind: "invalid" };
+    if (error.status === 401) return { kind: "unauthorized" };
+    if (error.status === 403) return { kind: "forbidden" };
+    if (error.status === 404) return { kind: "not-found" };
+    return { kind: "unavailable" };
+  }
+}

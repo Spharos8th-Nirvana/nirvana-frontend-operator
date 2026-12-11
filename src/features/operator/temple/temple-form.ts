@@ -97,3 +97,68 @@ export function toCreateTempleBody(values: TempleFormValues) {
     maxConcurrentCapacity: capacity ? Number(capacity) : undefined,
   };
 }
+
+/** 서버에서 받은 내 사찰 → 수정 폼 글자 값 (없는 칸은 빈 글자) */
+export function toTempleFormValues(temple: {
+  name: string;
+  region: string;
+  postalCode: string;
+  address: string;
+  addressDetail: string | null;
+  contactNumber: string;
+  introduction: string | null;
+  facilities: string | null;
+  maxConcurrentCapacity: number | null;
+}): TempleFormValues {
+  return {
+    name: temple.name,
+    region: temple.region,
+    postalCode: temple.postalCode,
+    address: temple.address,
+    addressDetail: temple.addressDetail ?? "",
+    contactNumber: temple.contactNumber,
+    introduction: temple.introduction ?? "",
+    facilities: temple.facilities ?? "",
+    maxConcurrentCapacity:
+      temple.maxConcurrentCapacity === null ? "" : String(temple.maxConcurrentCapacity),
+  };
+}
+
+/** 수정 화면 검사: 등록 검사 + 이미 있는 동시 수용 인원은 비울 수 없음 (백엔드 PATCH는 빈 값이면 그대로 둠) */
+export function validateTempleEdit(
+  values: TempleFormValues,
+  current: TempleFormValues,
+): TempleFormErrors {
+  const errors = validateTempleForm(values);
+  if (current.maxConcurrentCapacity && !values.maxConcurrentCapacity.trim()) {
+    errors.maxConcurrentCapacity = "동시 수용 인원은 지울 수 없어요. 숫자를 바꿔 주세요.";
+  }
+  return errors;
+}
+
+/** 서버 값(current)과 비교해 바뀐 칸만 담습니다. 아무것도 안 바뀌면 빈 객체 */
+export function toUpdateTempleBody(values: TempleFormValues, current: TempleFormValues) {
+  const body: Record<string, string | number> = {};
+  const changed = (name: keyof TempleFormValues) => values[name].trim() !== current[name].trim();
+
+  for (const name of [
+    "name",
+    "region",
+    "postalCode",
+    "address",
+    "contactNumber",
+    // 선택 칸을 비우면 "" 를 보내 내용을 지웁니다
+    "addressDetail",
+    "introduction",
+    "facilities",
+  ] as const) {
+    if (changed(name)) body[name] = values[name].trim();
+  }
+
+  const capacity = values.maxConcurrentCapacity.trim();
+  if (changed("maxConcurrentCapacity") && capacity) {
+    body.maxConcurrentCapacity = Number(capacity);
+  }
+
+  return body;
+}

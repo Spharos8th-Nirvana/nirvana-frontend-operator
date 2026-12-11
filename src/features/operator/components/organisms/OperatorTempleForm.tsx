@@ -11,10 +11,15 @@ import {
 } from "react";
 
 import type { Region } from "@/features/operator/api/operator-temple-api";
-import { registerTemple, type TempleFormState } from "@/features/operator/temple/actions";
+import {
+  editTemple,
+  registerTemple,
+  type TempleFormState,
+} from "@/features/operator/temple/actions";
 import {
   TEMPLE_LIMITS,
   templeFieldNames,
+  validateTempleEdit,
   validateTempleForm,
   type TempleFormErrors,
   type TempleFormValues,
@@ -64,8 +69,18 @@ function Field({ name, label, error, optional, className, children }: FieldProps
   );
 }
 
-export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region[] }>) {
-  const [state, action, pending] = useActionState(registerTemple, initialState);
+type OperatorTempleFormProps = {
+  regions: Region[];
+  /** 수정 화면: 지금 값. 없으면 새 사찰 등록 */
+  initialValues?: TempleFormValues;
+};
+
+export function OperatorTempleForm({ regions, initialValues }: Readonly<OperatorTempleFormProps>) {
+  const initial = initialValues;
+  const [state, action, pending] = useActionState(
+    initial ? editTemple : registerTemple,
+    initialState,
+  );
   const [clientErrors, setClientErrors] = useState<TempleFormErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
   const hasClientErrors = Object.values(clientErrors).some(Boolean);
@@ -85,7 +100,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
     const values = Object.fromEntries(
       templeFieldNames.map((name) => [name, String(formData.get(name) ?? "")]),
     ) as TempleFormValues;
-    const nextErrors = validateTempleForm(values);
+    const nextErrors = initial ? validateTempleEdit(values, initial) : validateTempleForm(values);
     setClientErrors(nextErrors);
     const first = templeFieldNames.find((name) => nextErrors[name]);
     if (first) {
@@ -105,10 +120,12 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
       className="mt-6 rounded-xl border border-zinc-200 bg-white p-5"
     >
       <h2 id="temple-create-title" className="font-semibold text-zinc-900">
-        사찰 정보 입력
+        {initial ? "사찰 정보 수정" : "사찰 정보 입력"}
       </h2>
       <p className="mt-1 text-sm break-keep text-zinc-600">
-        승인된 사업자 정보로 사찰을 등록해요. 사업자 등록번호는 승인된 값이 자동으로 연결돼요.
+        {initial
+          ? "바꾼 항목만 저장돼요. 등록번호와 운영 상태는 여기서 바꿀 수 없어요."
+          : "승인된 사업자 정보로 사찰을 등록해요. 사업자 등록번호는 승인된 값이 자동으로 연결돼요."}
       </p>
       <form
         ref={formRef}
@@ -120,6 +137,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.name}
               type="text"
               maxLength={TEMPLE_LIMITS.name}
               onChange={clearError("name")}
@@ -128,7 +146,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
         </Field>
         <Field name="region" label="지역" error={errors.region}>
           {(props) => (
-            <select {...props} defaultValue="" onChange={clearError("region")}>
+            <select {...props} defaultValue={initial?.region ?? ""} onChange={clearError("region")}>
               <option value="" disabled>
                 지역 선택
               </option>
@@ -144,6 +162,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.postalCode}
               type="text"
               inputMode="numeric"
               autoComplete="postal-code"
@@ -156,6 +175,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.contactNumber}
               type="tel"
               autoComplete="tel"
               placeholder="051-000-0000"
@@ -168,6 +188,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.address}
               type="text"
               autoComplete="street-address"
               maxLength={TEMPLE_LIMITS.address}
@@ -185,6 +206,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.addressDetail}
               type="text"
               maxLength={TEMPLE_LIMITS.addressDetail}
               onChange={clearError("addressDetail")}
@@ -201,6 +223,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
           {(props) => (
             <textarea
               {...props}
+              defaultValue={initial?.introduction}
               rows={4}
               maxLength={TEMPLE_LIMITS.text}
               onChange={clearError("introduction")}
@@ -217,6 +240,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
           {(props) => (
             <textarea
               {...props}
+              defaultValue={initial?.facilities}
               rows={3}
               maxLength={TEMPLE_LIMITS.text}
               onChange={clearError("facilities")}
@@ -226,12 +250,13 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
         <Field
           name="maxConcurrentCapacity"
           label="동시 수용 인원"
-          optional
+          optional={!initial?.maxConcurrentCapacity}
           error={errors.maxConcurrentCapacity}
         >
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.maxConcurrentCapacity}
               type="text"
               inputMode="numeric"
               placeholder="예: 40"
@@ -250,7 +275,7 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
             disabled={pending}
             className="shrink-0 rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-60"
           >
-            {pending ? "등록 중…" : "사찰 등록"}
+            {pending ? (initial ? "저장 중…" : "등록 중…") : initial ? "수정 저장" : "사찰 등록"}
           </button>
         </div>
       </form>
