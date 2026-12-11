@@ -5,9 +5,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import {
+  changeScheduleStatus,
   createRecurringSchedules,
   createSchedule,
+  deleteSchedule,
   getMyProgram,
+  updateSchedule,
   type CreateScheduleFailure,
 } from "@/features/operator/api/operator-schedule-api";
 import { getOperatorSession } from "@/features/operator/auth/session";
@@ -35,6 +38,10 @@ const failureMessages: Record<CreateScheduleFailure, string> = {
   "capacity-not-set": "사찰 설정에 동시 수용 인원이 없어 회차를 열 수 없어요.",
   "capacity-exceeded": "같은 시간대 회차 정원의 합이 사찰 동시 수용 인원을 넘어요.",
   "too-many": "한 번에 100회차까지 만들 수 있어요. 종료일을 앞당겨 주세요.",
+  "has-bookings": "예약이 있는 회차는 날짜를 바꾸거나 정원을 줄일 수 없어요.",
+  "booking-history": "예약 이력이 있는 회차는 지울 수 없어요. 대신 판매를 중지해 주세요.",
+  "delete-period-passed":
+    "판매를 시작한 지 7일이 지난 회차는 지울 수 없어요. 대신 판매를 중지해 주세요.",
   "not-found": "프로그램을 찾을 수 없어요. 목록에서 다시 선택해 주세요.",
   unauthorized: "로그인이 끝났어요. 다시 로그인해 주세요.",
   forbidden: "회차는 사찰 대표 운영자만 등록할 수 있어요.",
@@ -48,6 +55,7 @@ const fieldByFailure: Partial<Record<CreateScheduleFailure, keyof ScheduleFormEr
   "invalid-period": "endTime",
   "capacity-exceeded": "maxCapacity",
   "too-many": "repeatUntil",
+  "has-bookings": "operationStartDate",
 };
 
 // 반복 등록에서는 기간 밖 날짜가 하나라도 있으면 전부 거절되므로 종료일 칸에 알려 줍니다
@@ -131,4 +139,118 @@ export async function registerSchedule(
 
   revalidatePath(`/programs/${programUuid}`);
   redirect(`/programs/${programUuid}?${query}`);
+}
+
+export type ScheduleItemResult =
+  { ok: true } | { ok: false; message: string; errors?: ScheduleFormErrors };
+
+/** 회차 수정 · 상태 변경 · 삭제가 같이 쓰는 확인: UUID 형식, 세션, 내 프로그램 */
+async function loadForSchedule(programUuid: unknown, scheduleUuid: unknown) {
+  if (
+    typeof programUuid !== "string" ||
+    !UUID_PATTERN.test(programUuid) ||
+    typeof scheduleUuid !== "string" ||
+    !UUID_PATTERN.test(scheduleUuid)
+  ) {
+    return { ok: false as const, message: failureMessages["not-found"] };
+  }
+  const session = await getOperatorSession();
+  if (!session) return { ok: false as const, message: failureMessages.unauthorized };
+
+  const programResult = await getMyProgram(session, programUuid);
+  if (programResult.kind !== "ok") {
+    return {
+      ok: false as const,
+      message:
+        programResult.kind === "unavailable"
+          ? failureMessages.unavailable
+          : failureMessages[programResult.kind],
+    };
+  }
+  return {
+    ok: true as const,
+    session,
+    programUuid,
+    scheduleUuid,
+    nights: programResult.program.nights,
+  };
+}
+
+function toItemFailure(kind: CreateScheduleFailure): ScheduleItemResult {
+  const field = fieldByFailure[kind];
+  const message = failureMessages[kind];
+  return field ? { ok: false, message, errors: { [field]: message } } : { ok: false, message };
+}
+
+/** 회차 수정 (입실일 · 시각 · 정원). 퇴실일은 입실일 + 프로그램 박수로 다시 계산합니다 */
+export async function editSchedule(
+  programUuid: string,
+  scheduleUuid: string,
+  input: ScheduleFormValues,
+): Promise<ScheduleItemResult> {
+  const loaded = await loadForSchedule(programUuid, scheduleUuid);
+  if (!loaded.ok) return loaded;
+
+  const values = Object.fromEntries(
+    scheduleFieldNames.map((name) => {
+      const value = input?.[name];
+      return [name, typeof value === "string" ? value : ""];
+    }),
+  ) as ScheduleFormValues;
+
+  const errors = validateScheduleForm(values, loaded.nights);
+  if (Object.values(errors).some(Boolean)) {
+    return { ok: false, message: "입력한 내용을 다시 확인해 주세요.", errors };
+  }
+
+  const result = await updateSchedule(
+    loaded.session,
+    loaded.programUuid,
+    loaded.scheduleUuid,
+    values,
+    loaded.nights,
+  );
+  if (result.kind !== "ok") return toItemFailure(result.kind);
+
+  revalidatePath(`/programs/${loaded.programUuid}`);
+  return { ok: true };
+}
+
+/** 회차 판매 중 ↔ 판매 중지 */
+export async function setScheduleStatus(
+  programUuid: string,
+  scheduleUuid: string,
+  status: "ACTIVE" | "SUSPENDED",
+): Promise<ScheduleItemResult> {
+  if (status !== "ACTIVE" && status !== "SUSPENDED") {
+    return { ok: false, message: failureMessages.invalid };
+  }
+  const loaded = await loadForSchedule(programUuid, scheduleUuid);
+  if (!loaded.ok) return loaded;
+
+  const result = await changeScheduleStatus(
+    loaded.session,
+    loaded.programUuid,
+    loaded.scheduleUuid,
+    status,
+  );
+  if (result.kind !== "ok") return toItemFailure(result.kind);
+
+  revalidatePath(`/programs/${loaded.programUuid}`);
+  return { ok: true };
+}
+
+/** 회차 삭제 */
+export async function removeSchedule(
+  programUuid: string,
+  scheduleUuid: string,
+): Promise<ScheduleItemResult> {
+  const loaded = await loadForSchedule(programUuid, scheduleUuid);
+  if (!loaded.ok) return loaded;
+
+  const result = await deleteSchedule(loaded.session, loaded.programUuid, loaded.scheduleUuid);
+  if (result.kind !== "ok") return { ok: false, message: failureMessages[result.kind] };
+
+  revalidatePath(`/programs/${loaded.programUuid}`);
+  return { ok: true };
 }

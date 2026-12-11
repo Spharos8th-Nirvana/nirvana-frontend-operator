@@ -57,6 +57,9 @@ export type CreateScheduleFailure =
   | "capacity-not-set"
   | "capacity-exceeded"
   | "too-many"
+  | "has-bookings"
+  | "booking-history"
+  | "delete-period-passed"
   | "not-found"
   | "unauthorized"
   | "forbidden"
@@ -211,6 +214,9 @@ const createFailureByCode: Record<string, CreateScheduleFailure> = {
   TEMPLE_CAPACITY_NOT_SET: "capacity-not-set",
   CONCURRENT_CAPACITY_EXCEEDED: "capacity-exceeded",
   TOO_MANY_RECURRING_SCHEDULES: "too-many",
+  SCHEDULE_HAS_BOOKINGS: "has-bookings",
+  SCHEDULE_HAS_BOOKING_HISTORY: "booking-history",
+  SCHEDULE_DELETE_PERIOD_PASSED: "delete-period-passed",
 };
 
 function toCreateFailure(error: unknown): CreateScheduleFailure {
@@ -221,7 +227,7 @@ function toCreateFailure(error: unknown): CreateScheduleFailure {
   if (error.status === 401) return "unauthorized";
   if (error.status === 403) return "forbidden";
   if (error.status === 404) return "not-found";
-  console.error("[schedule] 회차 등록 API 실패", {
+  console.error("[schedule] 회차 API 실패", {
     status: error.status,
     code: error.code ?? "UNKNOWN",
   });
@@ -281,6 +287,74 @@ export async function createRecurringSchedules(
       createdCount: data.created.length,
       skippedCount: data.skippedDates.length,
     };
+  } catch (error) {
+    return { kind: toCreateFailure(error) };
+  }
+}
+
+function schedulePath(programUuid: string, scheduleUuid: string) {
+  return `/api/v1/programs/${encodeURIComponent(programUuid)}/schedules/${encodeURIComponent(scheduleUuid)}`;
+}
+
+/** 회차 수정: PATCH /api/v1/programs/{programUuid}/schedules/{scheduleUuid}
+ * 예약이 있으면 날짜 변경 · 정원 축소는 백엔드가 막습니다 (정원 늘리기 · 시간 변경은 가능) */
+export async function updateSchedule(
+  session: OperatorSession,
+  programUuid: string,
+  scheduleUuid: string,
+  values: ScheduleFormValues,
+  nights: number,
+): Promise<{ kind: "ok" } | { kind: CreateScheduleFailure }> {
+  try {
+    await serverApiRequest<unknown>(
+      schedulePath(programUuid, scheduleUuid),
+      requestInit(session, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(toCreateScheduleBody(values, nights)),
+      }),
+    );
+    return { kind: "ok" };
+  } catch (error) {
+    return { kind: toCreateFailure(error) };
+  }
+}
+
+/** 회차 판매 중 · 판매 중지: PATCH .../schedules/{scheduleUuid}/status (예약이 있어도 가능) */
+export async function changeScheduleStatus(
+  session: OperatorSession,
+  programUuid: string,
+  scheduleUuid: string,
+  status: "ACTIVE" | "SUSPENDED",
+): Promise<{ kind: "ok" } | { kind: CreateScheduleFailure }> {
+  try {
+    await serverApiRequest<unknown>(
+      `${schedulePath(programUuid, scheduleUuid)}/status`,
+      requestInit(session, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      }),
+    );
+    return { kind: "ok" };
+  } catch (error) {
+    return { kind: toCreateFailure(error) };
+  }
+}
+
+/** 회차 삭제: DELETE .../schedules/{scheduleUuid} → 204
+ * 예약 이력이 없고, 판매 시작 전이거나 오픈 후 7일 이내일 때만 지워집니다 */
+export async function deleteSchedule(
+  session: OperatorSession,
+  programUuid: string,
+  scheduleUuid: string,
+): Promise<{ kind: "ok" } | { kind: CreateScheduleFailure }> {
+  try {
+    await serverApiRequest<unknown>(
+      schedulePath(programUuid, scheduleUuid),
+      requestInit(session, { method: "DELETE" }),
+    );
+    return { kind: "ok" };
   } catch (error) {
     return { kind: toCreateFailure(error) };
   }
