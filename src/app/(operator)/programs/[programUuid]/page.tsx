@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { getMyProgram, getMySchedules } from "@/features/operator/api/operator-schedule-api";
 import { requireOperatorSession } from "@/features/operator/auth/session";
+import { OperatorProgramDeleteControl } from "@/features/operator/components/organisms/OperatorProgramDeleteControl";
 import { OperatorProgramImageManager } from "@/features/operator/components/organisms/OperatorProgramImageManager";
 import { OperatorProgramStatusControl } from "@/features/operator/components/organisms/OperatorProgramStatusControl";
 import { OperatorScheduleCreateForm } from "@/features/operator/components/organisms/OperatorScheduleCreateForm";
@@ -32,7 +33,12 @@ function minDate(programStartDate: string | null, today: string) {
 }
 
 type Params = { programUuid: string };
-type SearchParams = { scheduleCreated?: string; skipped?: string; updated?: string };
+type SearchParams = {
+  scheduleCreated?: string;
+  skipped?: string;
+  updated?: string;
+  deleteResult?: string;
+};
 
 // 등록 뒤 돌아온 주소(?scheduleCreated=N&skipped=M)로 안내 문구를 만듭니다
 function scheduleCreatedMessage({ scheduleCreated, skipped }: SearchParams) {
@@ -111,6 +117,15 @@ export default async function OperatorProgramDetailPage({
               className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm break-keep text-emerald-900"
             >
               프로그램 정보를 저장했어요.
+            </p>
+          )}
+
+          {query.deleteResult === "suspended" && (
+            <p
+              role="status"
+              className="mt-4 rounded-md bg-amber-50 px-4 py-3 text-sm break-keep text-amber-900"
+            >
+              예약 이력이 있거나 판매를 시작한 지 7일이 지나 지우지 않고 판매 중지로 바꿨어요.
             </p>
           )}
 
@@ -200,6 +215,14 @@ export default async function OperatorProgramDetailPage({
             nights={programResult.program.nights}
             minDate={minDate(programResult.program.startDate, today)}
             maxDate={programResult.program.endDate}
+          />
+
+          <OperatorProgramDeleteControl
+            programUuid={programResult.program.programUuid}
+            programName={programResult.program.name}
+            upcomingScheduleCount={
+              scheduleResult.kind === "ok" ? scheduleResult.totalElements : null
+            }
           />
         </>
       )}

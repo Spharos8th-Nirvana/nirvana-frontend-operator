@@ -13,6 +13,7 @@ type SearchParams = {
   status?: string;
   keyword?: string;
   registered?: string;
+  deleted?: string;
 };
 
 export default async function OperatorProgramsPage({
@@ -60,6 +61,24 @@ export default async function OperatorProgramsPage({
         >
           프로그램을 등록했어요. 판매 중지 상태로 저장됐어요. 사진과 회차를 준비한 뒤 판매를 시작할
           수 있어요.
+        </p>
+      )}
+
+      {params.deleted === "1" && (
+        <p
+          role="status"
+          className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm break-keep text-emerald-900"
+        >
+          프로그램을 지웠어요.
+        </p>
+      )}
+
+      {params.deleted === "check" && (
+        <p
+          role="status"
+          className="mt-4 rounded-md bg-amber-50 px-4 py-3 text-sm break-keep text-amber-900"
+        >
+          삭제 요청을 처리했어요. 지워졌는지 판매 중지로 바뀌었는지 목록에서 확인해 주세요.
         </p>
       )}
 
