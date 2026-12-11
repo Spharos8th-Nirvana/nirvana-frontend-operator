@@ -86,7 +86,14 @@ export function OperatorProgramList({ programs, page, totalPages, status, keywor
                     {program.templeName ?? "사찰"}
                     {program.region ? ` · ${program.region}` : ""}
                   </p>
-                  <h2 className="mt-1 break-words font-semibold text-zinc-900">{program.name}</h2>
+                  <h2 className="mt-1 break-words font-semibold text-zinc-900">
+                    <Link
+                      href={`/programs/${program.programUuid}`}
+                      className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-emerald-800"
+                    >
+                      {program.name}
+                    </Link>
+                  </h2>
                 </div>
 
                 <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
