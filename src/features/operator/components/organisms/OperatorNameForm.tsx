@@ -33,11 +33,18 @@ export function OperatorNameForm({ name, email }: Readonly<{ name: string; email
   }
 
   return (
-    <section aria-labelledby="profile-account-title" className="rounded-xl border border-zinc-200 bg-white p-5">
-      <h2 id="profile-account-title" className="font-semibold text-zinc-900">계정 정보</h2>
+    <section
+      aria-labelledby="profile-account-title"
+      className="rounded-xl border border-zinc-200 bg-white p-5"
+    >
+      <h2 id="profile-account-title" className="font-semibold text-zinc-900">
+        계정 정보
+      </h2>
       <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div className="space-y-2">
-          <label htmlFor="profile-name" className="block text-sm font-medium text-zinc-700">이름</label>
+          <label htmlFor="profile-name" className="block text-sm font-medium text-zinc-700">
+            이름
+          </label>
           <input
             ref={inputRef}
             id="profile-name"
@@ -53,7 +60,9 @@ export function OperatorNameForm({ name, email }: Readonly<{ name: string; email
             className={inputClassName}
           />
           {error && (
-            <p id="profile-name-error" role="alert" className="text-sm text-red-700">{error}</p>
+            <p id="profile-name-error" role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
           )}
         </div>
         <div className="space-y-2">
@@ -70,7 +79,9 @@ export function OperatorNameForm({ name, email }: Readonly<{ name: string; email
         </div>
         <div className="flex items-center justify-end gap-3">
           {state.status === "success" && !clientError && (
-            <p role="status" className="text-sm break-keep text-emerald-800">{state.message}</p>
+            <p role="status" className="text-sm break-keep text-emerald-800">
+              {state.message}
+            </p>
           )}
           <button
             type="submit"

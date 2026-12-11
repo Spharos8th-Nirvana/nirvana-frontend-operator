@@ -62,7 +62,11 @@ export function validateTempleForm(values: TempleFormValues): TempleFormErrors {
     postalCode: required(values.postalCode, "우편번호를 입력해 주세요.", TEMPLE_LIMITS.postalCode),
     address: required(values.address, "주소를 입력해 주세요.", TEMPLE_LIMITS.address),
     addressDetail: optional(values.addressDetail, TEMPLE_LIMITS.addressDetail),
-    contactNumber: required(values.contactNumber, "연락처를 입력해 주세요.", TEMPLE_LIMITS.contactNumber),
+    contactNumber: required(
+      values.contactNumber,
+      "연락처를 입력해 주세요.",
+      TEMPLE_LIMITS.contactNumber,
+    ),
     introduction: optional(values.introduction, TEMPLE_LIMITS.text),
     facilities: optional(values.facilities, TEMPLE_LIMITS.text),
   };

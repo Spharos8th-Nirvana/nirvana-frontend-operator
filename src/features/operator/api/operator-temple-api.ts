@@ -102,7 +102,8 @@ export async function getMyTemple(session: OperatorSession): Promise<MyTempleRes
     return temple ? { kind: "ok", temple } : { kind: "unavailable" };
   } catch (error) {
     if (!(error instanceof ApiError)) return { kind: "unavailable" };
-    if (error.status === 404 && error.code === "TEMPLE_NOT_FOUND") return { kind: "not-registered" };
+    if (error.status === 404 && error.code === "TEMPLE_NOT_FOUND")
+      return { kind: "not-registered" };
     if (error.status === 401) return { kind: "unauthorized" };
     if (error.status === 403) return { kind: "forbidden" };
     return { kind: "unavailable" };
@@ -119,8 +120,7 @@ export async function getRegions(): Promise<Region[] | null> {
     const data = response?.data;
     if (response?.success !== true || !Array.isArray(data)) return null;
     const regions = data.filter(
-      (item): item is Region =>
-        typeof item?.code === "string" && typeof item?.name === "string",
+      (item): item is Region => typeof item?.code === "string" && typeof item?.name === "string",
     );
     return regions.length === data.length && regions.length > 0 ? regions : null;
   } catch {
@@ -148,7 +148,8 @@ export async function createTemple(
     if (error.status === 400 && error.code === "INVALID_REGION") return { kind: "invalid-region" };
     if (error.status === 400) return { kind: "invalid" };
     if (error.status === 401) return { kind: "unauthorized" };
-    if (error.status === 403 && error.code === "BUSINESS_NOT_APPROVED") return { kind: "not-approved" };
+    if (error.status === 403 && error.code === "BUSINESS_NOT_APPROVED")
+      return { kind: "not-approved" };
     if (error.status === 409 && error.code === "TEMPLE_ALREADY_REGISTERED") {
       return { kind: "already-registered" };
     }

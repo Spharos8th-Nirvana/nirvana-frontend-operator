@@ -100,14 +100,31 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
     setClientErrors((current) => ({ ...current, [name]: undefined }));
 
   return (
-    <section aria-labelledby="temple-create-title" className="mt-6 rounded-xl border border-zinc-200 bg-white p-5">
-      <h2 id="temple-create-title" className="font-semibold text-zinc-900">사찰 정보 입력</h2>
+    <section
+      aria-labelledby="temple-create-title"
+      className="mt-6 rounded-xl border border-zinc-200 bg-white p-5"
+    >
+      <h2 id="temple-create-title" className="font-semibold text-zinc-900">
+        사찰 정보 입력
+      </h2>
       <p className="mt-1 text-sm break-keep text-zinc-600">
         승인된 사업자 정보로 사찰을 등록해요. 사업자 등록번호는 승인된 값이 자동으로 연결돼요.
       </p>
-      <form ref={formRef} noValidate onSubmit={handleSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={handleSubmit}
+        className="mt-5 grid gap-4 sm:grid-cols-2"
+      >
         <Field name="name" label="사찰 이름" error={errors.name}>
-          {(props) => <input {...props} type="text" maxLength={TEMPLE_LIMITS.name} onChange={clearError("name")} />}
+          {(props) => (
+            <input
+              {...props}
+              type="text"
+              maxLength={TEMPLE_LIMITS.name}
+              onChange={clearError("name")}
+            />
+          )}
         </Field>
         <Field name="region" label="지역" error={errors.region}>
           {(props) => (
@@ -158,22 +175,60 @@ export function OperatorTempleCreateForm({ regions }: Readonly<{ regions: Region
             />
           )}
         </Field>
-        <Field name="addressDetail" label="상세 주소" optional error={errors.addressDetail} className="sm:col-span-2">
+        <Field
+          name="addressDetail"
+          label="상세 주소"
+          optional
+          error={errors.addressDetail}
+          className="sm:col-span-2"
+        >
           {(props) => (
-            <input {...props} type="text" maxLength={TEMPLE_LIMITS.addressDetail} onChange={clearError("addressDetail")} />
+            <input
+              {...props}
+              type="text"
+              maxLength={TEMPLE_LIMITS.addressDetail}
+              onChange={clearError("addressDetail")}
+            />
           )}
         </Field>
-        <Field name="introduction" label="사찰 소개" optional error={errors.introduction} className="sm:col-span-2">
+        <Field
+          name="introduction"
+          label="사찰 소개"
+          optional
+          error={errors.introduction}
+          className="sm:col-span-2"
+        >
           {(props) => (
-            <textarea {...props} rows={4} maxLength={TEMPLE_LIMITS.text} onChange={clearError("introduction")} />
+            <textarea
+              {...props}
+              rows={4}
+              maxLength={TEMPLE_LIMITS.text}
+              onChange={clearError("introduction")}
+            />
           )}
         </Field>
-        <Field name="facilities" label="시설 (숙소 · 명상실 등)" optional error={errors.facilities} className="sm:col-span-2">
+        <Field
+          name="facilities"
+          label="시설 (숙소 · 명상실 등)"
+          optional
+          error={errors.facilities}
+          className="sm:col-span-2"
+        >
           {(props) => (
-            <textarea {...props} rows={3} maxLength={TEMPLE_LIMITS.text} onChange={clearError("facilities")} />
+            <textarea
+              {...props}
+              rows={3}
+              maxLength={TEMPLE_LIMITS.text}
+              onChange={clearError("facilities")}
+            />
           )}
         </Field>
-        <Field name="maxConcurrentCapacity" label="동시 수용 인원" optional error={errors.maxConcurrentCapacity}>
+        <Field
+          name="maxConcurrentCapacity"
+          label="동시 수용 인원"
+          optional
+          error={errors.maxConcurrentCapacity}
+        >
           {(props) => (
             <input
               {...props}

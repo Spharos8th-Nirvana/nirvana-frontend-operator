@@ -23,10 +23,7 @@ function getBackendBaseUrl(): string {
   return baseUrl;
 }
 
-export async function serverApiRequest<T>(
-  path: string,
-  init: RequestInit = {},
-): Promise<T> {
+export async function serverApiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   let url: URL;
   try {
     url = new URL(path, getBackendBaseUrl());
@@ -57,7 +54,11 @@ export async function serverApiRequest<T>(
   if (!response.ok) {
     const payload: { error?: { code?: unknown } } | null = await response.json().catch(() => null);
     const code = payload?.error?.code;
-    throw new ApiError("Backend API request failed.", response.status, typeof code === "string" ? code : undefined);
+    throw new ApiError(
+      "Backend API request failed.",
+      response.status,
+      typeof code === "string" ? code : undefined,
+    );
   }
 
   if (response.status === 204) {

@@ -17,14 +17,23 @@ export function OperatorAccountSummary({
   result,
 }: Readonly<{ result: Awaited<ReturnType<typeof getOperatorAccount>> }>) {
   if (result.kind !== "ok") {
-    return <p role="status" className="mt-3 text-sm text-zinc-700">{notices[result.kind]}</p>;
+    return (
+      <p role="status" className="mt-3 text-sm text-zinc-700">
+        {notices[result.kind]}
+      </p>
+    );
   }
 
   const { name, email, status } = result.account;
 
   return (
-    <section aria-labelledby="operator-account-title" className="mt-6 max-w-md rounded-xl border border-zinc-200 bg-white p-5">
-      <h2 id="operator-account-title" className="font-semibold text-zinc-900">내 계정 정보</h2>
+    <section
+      aria-labelledby="operator-account-title"
+      className="mt-6 max-w-md rounded-xl border border-zinc-200 bg-white p-5"
+    >
+      <h2 id="operator-account-title" className="font-semibold text-zinc-900">
+        내 계정 정보
+      </h2>
       <dl className="mt-4 space-y-3 text-sm">
         <div>
           <dt className="font-medium text-zinc-600">이름</dt>

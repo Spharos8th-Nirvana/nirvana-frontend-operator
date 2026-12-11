@@ -11,8 +11,7 @@ const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 64;
 const PASSWORD_MAX_BYTES = 72;
 
-export const passwordRuleText =
-  "8~64자, 영문 대문자·소문자·숫자·특수문자(!@#$%^&*) 중 3종류 이상";
+export const passwordRuleText = "8~64자, 영문 대문자·소문자·숫자·특수문자(!@#$%^&*) 중 3종류 이상";
 
 export type PasswordChangeValues = {
   currentPassword: string;
@@ -25,7 +24,8 @@ export type PasswordChangeErrors = Partial<Record<keyof PasswordChangeValues, st
 export function validateOperatorName(value: string): string | undefined {
   const name = value.trim();
   if (!name) return "이름을 입력해 주세요.";
-  if ([...name].length > NAME_MAX_LENGTH) return `이름은 ${NAME_MAX_LENGTH}자까지 입력할 수 있어요.`;
+  if ([...name].length > NAME_MAX_LENGTH)
+    return `이름은 ${NAME_MAX_LENGTH}자까지 입력할 수 있어요.`;
   if (!NAME_PATTERN.test(name) || !/\p{L}/u.test(name)) {
     return "이름에는 숫자와 이모지를 쓸 수 없어요.";
   }

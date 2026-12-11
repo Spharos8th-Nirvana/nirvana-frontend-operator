@@ -6,11 +6,7 @@ import type { PasswordChangeValues } from "@/features/operator/profile/validate-
 type OperatorSession = { accountId: string; accessToken: string };
 
 export type ProfileApiFailure =
-  | "invalid"
-  | "wrong-password"
-  | "unauthorized"
-  | "forbidden"
-  | "unavailable";
+  "invalid" | "wrong-password" | "unauthorized" | "forbidden" | "unavailable";
 
 type NamePayload = { success?: unknown; data?: { name?: unknown } } | null;
 

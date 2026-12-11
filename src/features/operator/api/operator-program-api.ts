@@ -92,8 +92,7 @@ function parseList(payload: unknown) {
       adultPrice: typeof item.adultPrice === "number" ? item.adultPrice : 0,
       youthPrice: typeof item.youthPrice === "number" ? item.youthPrice : 0,
       nights: typeof item.nights === "number" ? item.nights : null,
-      languageSupport:
-        typeof item.languageSupport === "boolean" ? item.languageSupport : null,
+      languageSupport: typeof item.languageSupport === "boolean" ? item.languageSupport : null,
       status: item.status === "ACTIVE" ? "ACTIVE" : "SUSPENDED",
       thumbnailUrl: typeof item.thumbnailUrl === "string" ? item.thumbnailUrl : null,
     });
@@ -103,8 +102,7 @@ function parseList(payload: unknown) {
     programs,
     page: typeof data.page === "number" ? data.page : 0,
     size: typeof data.size === "number" ? data.size : rows.length,
-    totalElements:
-      typeof data.totalElements === "number" ? data.totalElements : rows.length,
+    totalElements: typeof data.totalElements === "number" ? data.totalElements : rows.length,
     totalPages: typeof data.totalPages === "number" ? data.totalPages : 1,
   };
 }
@@ -158,7 +156,7 @@ export async function createProgram(
     return { kind: "ok" };
   } catch (error) {
     if (!(error instanceof ApiError)) return { kind: "unavailable" };
-      console.error("[program] 프로그램 등록 API 실패", {
+    console.error("[program] 프로그램 등록 API 실패", {
       status: error.status,
       code: error.code ?? "UNKNOWN",
     });

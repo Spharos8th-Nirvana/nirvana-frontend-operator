@@ -9,17 +9,17 @@ type OperatorAccount = {
 };
 
 type OperatorAccountResult =
-  | { kind: "ok"; account: OperatorAccount }
-  | { kind: "unauthorized" | "forbidden" | "unavailable" };
+  { kind: "ok"; account: OperatorAccount } | { kind: "unauthorized" | "forbidden" | "unavailable" };
 
 type AccountPayload = {
   success?: unknown;
   data?: { operatorUuid?: unknown; name?: unknown; email?: unknown; status?: unknown };
 } | null;
 
-export async function getOperatorAccount(
-  session: { accountId: string; accessToken: string },
-): Promise<OperatorAccountResult> {
+export async function getOperatorAccount(session: {
+  accountId: string;
+  accessToken: string;
+}): Promise<OperatorAccountResult> {
   try {
     const response = await serverApiRequest<AccountPayload>("/api/v1/auth/operators/me", {
       headers: { Authorization: `Bearer ${session.accessToken}` },

@@ -18,10 +18,7 @@ import {
   type ProgramFormErrors,
   type ProgramFormValues,
 } from "@/features/operator/program/program-form";
-import {
-  registerProgram,
-  type ProgramFormState,
-} from "@/features/operator/program/actions";
+import { registerProgram, type ProgramFormState } from "@/features/operator/program/actions";
 
 const initialState: ProgramFormState = { message: "" };
 
@@ -66,9 +63,7 @@ function Field({ name, error, optional, children }: FieldProps) {
     <div className="min-w-0 space-y-2">
       <label htmlFor={id} className="block text-sm font-medium text-zinc-700">
         {labels[name]}
-        {optional && (
-          <span className="ml-1 font-normal text-zinc-500">(선택)</span>
-        )}
+        {optional && <span className="ml-1 font-normal text-zinc-500">(선택)</span>}
       </label>
 
       {children({
@@ -97,14 +92,10 @@ export function OperatorProgramCreateForm() {
   const errors = hasClientErrors ? clientErrors : (state.errors ?? {});
 
   useEffect(() => {
-    const firstInvalidField = programFieldNames.find(
-      (name) => state.errors?.[name],
-    );
+    const firstInvalidField = programFieldNames.find((name) => state.errors?.[name]);
 
     if (firstInvalidField) {
-      formRef.current
-        ?.querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)
-        ?.focus();
+      formRef.current?.querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)?.focus();
     }
   }, [state]);
 
@@ -114,23 +105,16 @@ export function OperatorProgramCreateForm() {
     const form = event.currentTarget;
     const formData = new FormData(form);
     const values = Object.fromEntries(
-      programFieldNames.map((name) => [
-        name,
-        String(formData.get(name) ?? ""),
-      ]),
+      programFieldNames.map((name) => [name, String(formData.get(name) ?? "")]),
     ) as ProgramFormValues;
 
     const nextErrors = validateProgramForm(values);
     setClientErrors(nextErrors);
 
-    const firstInvalidField = programFieldNames.find(
-      (name) => nextErrors[name],
-    );
+    const firstInvalidField = programFieldNames.find((name) => nextErrors[name]);
 
     if (firstInvalidField) {
-      form
-        .querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)
-        ?.focus();
+      form.querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)?.focus();
       return;
     }
 
@@ -174,13 +158,10 @@ export function OperatorProgramCreateForm() {
 
         <Field name="category" error={errors.category}>
           {(props) => (
-            <select
-              {...props}
-              required
-              defaultValue=""
-              onChange={clearError("category")}
-            >
-              <option value="" disabled>유형 선택</option>
+            <select {...props} required defaultValue="" onChange={clearError("category")}>
+              <option value="" disabled>
+                유형 선택
+              </option>
               {programCategories.map((category) => (
                 <option key={category.value} value={category.value}>
                   {category.label}
@@ -267,22 +248,12 @@ export function OperatorProgramCreateForm() {
         </Field>
 
         <Field name="endDate" optional error={errors.endDate}>
-          {(props) => (
-            <input
-              {...props}
-              type="date"
-              onChange={clearError("endDate")}
-            />
-          )}
+          {(props) => <input {...props} type="date" onChange={clearError("endDate")} />}
         </Field>
 
         <Field name="summary" optional error={errors.summary}>
           {(props) => (
-            <input
-              {...props}
-              maxLength={PROGRAM_LIMITS.summary}
-              onChange={clearError("summary")}
-            />
+            <input {...props} maxLength={PROGRAM_LIMITS.summary} onChange={clearError("summary")} />
           )}
         </Field>
 
