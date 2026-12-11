@@ -32,7 +32,7 @@ function minDate(programStartDate: string | null, today: string) {
 }
 
 type Params = { programUuid: string };
-type SearchParams = { scheduleCreated?: string; skipped?: string };
+type SearchParams = { scheduleCreated?: string; skipped?: string; updated?: string };
 
 // 등록 뒤 돌아온 주소(?scheduleCreated=N&skipped=M)로 안내 문구를 만듭니다
 function scheduleCreatedMessage({ scheduleCreated, skipped }: SearchParams) {
@@ -92,10 +92,27 @@ export default async function OperatorProgramDetailPage({
               <h1 className="mt-1 text-2xl font-bold break-words">{programResult.program.name}</h1>
             </div>
 
-            <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
-              {programResult.program.status === "ACTIVE" ? "판매 중" : "판매 중지"}
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
+                {programResult.program.status === "ACTIVE" ? "판매 중" : "판매 중지"}
+              </span>
+              <Link
+                href={`/programs/${programResult.program.programUuid}/edit`}
+                className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+              >
+                정보 수정
+              </Link>
+            </div>
           </div>
+
+          {query.updated === "1" && (
+            <p
+              role="status"
+              className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm break-keep text-emerald-900"
+            >
+              프로그램 정보를 저장했어요.
+            </p>
+          )}
 
           <dl className="mt-4 grid min-w-0 gap-x-6 gap-y-2 rounded-lg border border-zinc-200 bg-white p-4 text-sm sm:grid-cols-3">
             <div className="min-w-0">

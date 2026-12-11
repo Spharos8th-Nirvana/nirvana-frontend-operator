@@ -143,3 +143,61 @@ export function toCreateProgramBody(values: ProgramFormValues, templeUuid: strin
 
   return Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined));
 }
+
+/** 수정 화면 검사: 등록 검사 + 서버가 비울 수 없는 칸(숙박 일수 · 시작일) */
+export function validateProgramEdit(
+  values: ProgramFormValues,
+  current: ProgramFormValues,
+): ProgramFormErrors {
+  const errors = validateProgramForm(values);
+
+  if (!values.nights.trim()) {
+    errors.nights = "숙박 일수를 입력해 주세요. 당일 프로그램이면 0이에요.";
+  }
+  if (current.startDate && !values.startDate) {
+    errors.startDate = "시작일은 지울 수 없어요. 날짜를 바꿔 주세요.";
+  }
+
+  return errors;
+}
+
+/** 서버 값(current)과 비교해 바뀐 칸만 담습니다. 아무것도 안 바뀌면 빈 객체 */
+export function toUpdateProgramBody(values: ProgramFormValues, current: ProgramFormValues) {
+  const body: Record<string, string | number | boolean> = {};
+  const changed = (name: keyof ProgramFormValues) => values[name].trim() !== current[name].trim();
+
+  if (changed("name")) body.name = values.name.trim();
+  if (changed("category")) body.category = values.category;
+  if (changed("rules")) body.rules = values.rules.trim();
+
+  for (const name of ["adultPrice", "youthPrice", "nights"] as const) {
+    if (changed(name)) body[name] = Number(values[name]);
+  }
+
+  // 빈 칸으로 바꾸면 "" 를 보내 내용을 지웁니다
+  for (const name of [
+    "description",
+    "summary",
+    "preparation",
+    "dietType",
+    "intensity",
+    "contactEmail",
+  ] as const) {
+    if (changed(name)) body[name] = values[name].trim();
+  }
+
+  // 외국어 지원은 "선택 안 함"으로 되돌릴 수 없어서, 값을 고른 경우만 보냅니다
+  if (changed("languageSupport") && values.languageSupport) {
+    body.languageSupport = values.languageSupport === "true";
+  }
+
+  if (changed("startDate") && values.startDate) body.startDate = values.startDate;
+
+  // 종료일을 지우면 상시 프로그램(종료일 없음)으로 되돌립니다
+  if (changed("endDate")) {
+    if (values.endDate) body.endDate = values.endDate;
+    else body.clearEndDate = true;
+  }
+
+  return body;
+}
