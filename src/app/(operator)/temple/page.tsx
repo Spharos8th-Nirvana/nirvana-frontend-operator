@@ -5,6 +5,7 @@ import { getMyTemple, getRegions } from "@/features/operator/api/operator-temple
 import { requireOperatorSession } from "@/features/operator/auth/session";
 import { OperatorCancellationPolicySection } from "@/features/operator/components/organisms/OperatorCancellationPolicySection";
 import { OperatorTempleForm } from "@/features/operator/components/organisms/OperatorTempleForm";
+import { OperatorTempleImageManager } from "@/features/operator/components/organisms/OperatorTempleImageManager";
 import {
   OperatorTempleInfo,
   templeNotices,
@@ -62,6 +63,7 @@ export default async function OperatorTemplePage({
             </p>
           )}
           <OperatorTempleInfo temple={templeResult.temple} regions={regions} />
+          <OperatorTempleImageManager images={templeResult.temple.images} />
           {policyResult && <OperatorCancellationPolicySection result={policyResult} />}
         </>
       )}

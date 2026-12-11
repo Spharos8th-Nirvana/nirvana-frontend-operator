@@ -9,6 +9,16 @@ export type TempleStatus = "PREPARING" | "ACTIVE" | "INACTIVE" | "CLOSED";
 
 export type Region = { code: string; name: string };
 
+/** 사찰 사진이 보이는 탭: 소개 / 시설 안내 */
+export type TempleImageUsage = "INTRODUCTION" | "GUIDE";
+
+export type TempleImage = {
+  mediaUuid: string;
+  usageType: TempleImageUsage;
+  mediaUrl: string;
+  representative: boolean;
+};
+
 export type MyTemple = {
   templeUuid: string;
   name: string;
@@ -22,6 +32,8 @@ export type MyTemple = {
   status: TempleStatus;
   maxConcurrentCapacity: number | null;
   business: { registrationType: "BUSINESS" | "UNIQUE_NUMBER"; registrationNumber: string } | null;
+  /** 서버가 탭별로 묶어 탭 안 순서대로 줍니다 */
+  images: TempleImage[];
 };
 
 export type MyTempleResult =
@@ -46,6 +58,19 @@ function requestInit(session: OperatorSession, init: RequestInit = {}): RequestI
 
 const text = (value: unknown) => (typeof value === "string" ? value : null);
 
+function toTempleImage(item: unknown): TempleImage | null {
+  if (!item || typeof item !== "object") return null;
+  const { mediaUuid, usageType, mediaUrl, representative } = item as Record<string, unknown>;
+  if (
+    typeof mediaUuid !== "string" ||
+    typeof mediaUrl !== "string" ||
+    (usageType !== "INTRODUCTION" && usageType !== "GUIDE")
+  ) {
+    return null;
+  }
+  return { mediaUuid, usageType, mediaUrl, representative: representative === true };
+}
+
 function toMyTemple(data: unknown): MyTemple | null {
   if (!data || typeof data !== "object") return null;
   const row = data as Record<string, unknown>;
@@ -62,6 +87,9 @@ function toMyTemple(data: unknown): MyTemple | null {
   ) {
     return null;
   }
+
+  const images = Array.isArray(row.images) ? row.images.map(toTempleImage) : [];
+  if (images.some((image) => image === null)) return null;
 
   const business = row.business as Record<string, unknown> | null | undefined;
   const hasBusiness =
@@ -88,6 +116,7 @@ function toMyTemple(data: unknown): MyTemple | null {
           registrationNumber: business.registrationNumber as string,
         }
       : null,
+    images: images as TempleImage[],
   };
 }
 
