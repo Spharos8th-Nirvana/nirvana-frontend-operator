@@ -7,6 +7,7 @@ import { requireOperatorSession } from "@/features/operator/auth/session";
 import { OperatorProgramDeleteControl } from "@/features/operator/components/organisms/OperatorProgramDeleteControl";
 import { OperatorProgramImageManager } from "@/features/operator/components/organisms/OperatorProgramImageManager";
 import { OperatorProgramStatusControl } from "@/features/operator/components/organisms/OperatorProgramStatusControl";
+import { OperatorProgramTimetableSummary } from "@/features/operator/components/organisms/OperatorProgramTimetableSummary";
 import { OperatorScheduleCreateForm } from "@/features/operator/components/organisms/OperatorScheduleCreateForm";
 import { OperatorScheduleList } from "@/features/operator/components/organisms/OperatorScheduleList";
 import { programCategories } from "@/features/operator/program/program-form";
@@ -37,6 +38,7 @@ type SearchParams = {
   scheduleCreated?: string;
   skipped?: string;
   updated?: string;
+  timetableSaved?: string;
   deleteResult?: string;
 };
 
@@ -177,6 +179,12 @@ export default async function OperatorProgramDetailPage({
           <OperatorProgramImageManager
             programUuid={programResult.program.programUuid}
             images={programResult.program.images}
+          />
+
+          <OperatorProgramTimetableSummary
+            programUuid={programResult.program.programUuid}
+            timetables={programResult.program.timetables}
+            saved={query.timetableSaved === "1"}
           />
 
           <section aria-labelledby="schedule-list-title" className="mt-8">
