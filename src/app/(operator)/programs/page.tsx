@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getMyPrograms } from "@/features/operator/api/operator-program-api";
 import { getMyTemple } from "@/features/operator/api/operator-temple-api";
 import { requireOperatorSession } from "@/features/operator/auth/session";
-import { OperatorProgramCreateForm } from "@/features/operator/components/organisms/OperatorProgramCreateForm";
+import { OperatorProgramForm } from "@/features/operator/components/organisms/OperatorProgramForm";
 import { OperatorProgramList } from "@/features/operator/components/organisms/OperatorProgramList";
 
 export const metadata: Metadata = { title: "프로그램 · 사찰 운영자" };
@@ -85,7 +85,7 @@ export default async function OperatorProgramsPage({
       )}
 
       {templeResult.kind === "ok" ? (
-        <OperatorProgramCreateForm />
+        <OperatorProgramForm />
       ) : (
         <section
           id="program-create-title"

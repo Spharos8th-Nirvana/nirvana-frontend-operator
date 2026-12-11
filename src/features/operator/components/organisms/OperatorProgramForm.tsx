@@ -14,6 +14,7 @@ import {
   PROGRAM_LIMITS,
   programCategories,
   programFieldNames,
+  validateProgramEdit,
   validateProgramForm,
   type ProgramFormErrors,
   type ProgramFormValues,
@@ -83,8 +84,18 @@ function Field({ name, error, optional, children }: FieldProps) {
   );
 }
 
-export function OperatorProgramCreateForm() {
-  const [state, action, pending] = useActionState(registerProgram, initialState);
+type ProgramFormAction = (state: ProgramFormState, formData: FormData) => Promise<ProgramFormState>;
+
+type OperatorProgramFormProps = {
+  /** 수정 화면: 서버 액션(프로그램 번호를 묶은 것)과 지금 값. 없으면 새 프로그램 등록 */
+  edit?: { action: ProgramFormAction; initialValues: ProgramFormValues };
+};
+
+export function OperatorProgramForm({ edit }: Readonly<OperatorProgramFormProps>) {
+  const [state, action, pending] = useActionState(edit?.action ?? registerProgram, initialState);
+  const initial = edit?.initialValues;
+  const validate = (values: ProgramFormValues) =>
+    initial ? validateProgramEdit(values, initial) : validateProgramForm(values);
   const [clientErrors, setClientErrors] = useState<ProgramFormErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -108,7 +119,7 @@ export function OperatorProgramCreateForm() {
       programFieldNames.map((name) => [name, String(formData.get(name) ?? "")]),
     ) as ProgramFormValues;
 
-    const nextErrors = validateProgramForm(values);
+    const nextErrors = validate(values);
     setClientErrors(nextErrors);
 
     const firstInvalidField = programFieldNames.find((name) => nextErrors[name]);
@@ -133,10 +144,12 @@ export function OperatorProgramCreateForm() {
       className="mt-8 rounded-xl border border-zinc-200 bg-white p-4 sm:p-6"
     >
       <h2 id="program-create-title" className="text-lg font-semibold text-zinc-900">
-        새 프로그램 등록
+        {initial ? "프로그램 정보 수정" : "새 프로그램 등록"}
       </h2>
       <p className="mt-1 text-sm break-keep text-zinc-600">
-        프로그램은 준비 중 상태로 저장돼요. 프로그램 정보를 입력해 주세요.
+        {initial
+          ? "바꾼 항목만 저장돼요. 판매 상태는 그대로예요."
+          : "프로그램은 준비 중 상태로 저장돼요. 프로그램 정보를 입력해 주세요."}
       </p>
 
       <form
@@ -149,6 +162,7 @@ export function OperatorProgramCreateForm() {
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.name}
               required
               maxLength={PROGRAM_LIMITS.name}
               onChange={clearError("name")}
@@ -158,7 +172,12 @@ export function OperatorProgramCreateForm() {
 
         <Field name="category" error={errors.category}>
           {(props) => (
-            <select {...props} required defaultValue="" onChange={clearError("category")}>
+            <select
+              {...props}
+              required
+              defaultValue={initial?.category ?? ""}
+              onChange={clearError("category")}
+            >
               <option value="" disabled>
                 유형 선택
               </option>
@@ -175,6 +194,7 @@ export function OperatorProgramCreateForm() {
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.adultPrice}
               type="number"
               min="0"
               step="1"
@@ -189,6 +209,7 @@ export function OperatorProgramCreateForm() {
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.youthPrice}
               type="number"
               min="0"
               step="1"
@@ -199,10 +220,11 @@ export function OperatorProgramCreateForm() {
           )}
         </Field>
 
-        <Field name="nights" optional error={errors.nights}>
+        <Field name="nights" optional={!initial} error={errors.nights}>
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.nights}
               type="number"
               min="0"
               step="1"
@@ -216,6 +238,7 @@ export function OperatorProgramCreateForm() {
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.dietType}
               maxLength={PROGRAM_LIMITS.dietType}
               onChange={clearError("dietType")}
             />
@@ -224,8 +247,9 @@ export function OperatorProgramCreateForm() {
 
         <Field name="languageSupport" optional>
           {(props) => (
-            <select {...props} defaultValue="">
-              <option value="">지원 여부 선택 안 함</option>
+            <select {...props} defaultValue={initial?.languageSupport ?? ""}>
+              {/* 수정할 때 이미 고른 값은 "선택 안 함"으로 되돌릴 수 없어요 */}
+              {!initial?.languageSupport && <option value="">지원 여부 선택 안 함</option>}
               <option value="true">외국어 지원 가능</option>
               <option value="false">외국어 지원 없음</option>
             </select>
@@ -236,6 +260,7 @@ export function OperatorProgramCreateForm() {
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.intensity}
               maxLength={PROGRAM_LIMITS.intensity}
               placeholder="예: 하"
               onChange={clearError("intensity")}
@@ -243,17 +268,36 @@ export function OperatorProgramCreateForm() {
           )}
         </Field>
 
-        <Field name="startDate" optional>
-          {(props) => <input {...props} type="date" />}
+        <Field name="startDate" optional={!initial?.startDate} error={errors.startDate}>
+          {(props) => (
+            <input
+              {...props}
+              type="date"
+              defaultValue={initial?.startDate}
+              onChange={clearError("startDate")}
+            />
+          )}
         </Field>
 
         <Field name="endDate" optional error={errors.endDate}>
-          {(props) => <input {...props} type="date" onChange={clearError("endDate")} />}
+          {(props) => (
+            <input
+              {...props}
+              defaultValue={initial?.endDate}
+              type="date"
+              onChange={clearError("endDate")}
+            />
+          )}
         </Field>
 
         <Field name="summary" optional error={errors.summary}>
           {(props) => (
-            <input {...props} maxLength={PROGRAM_LIMITS.summary} onChange={clearError("summary")} />
+            <input
+              {...props}
+              defaultValue={initial?.summary}
+              maxLength={PROGRAM_LIMITS.summary}
+              onChange={clearError("summary")}
+            />
           )}
         </Field>
 
@@ -261,6 +305,7 @@ export function OperatorProgramCreateForm() {
           {(props) => (
             <input
               {...props}
+              defaultValue={initial?.contactEmail}
               type="email"
               autoComplete="email"
               maxLength={PROGRAM_LIMITS.contactEmail}
@@ -273,6 +318,7 @@ export function OperatorProgramCreateForm() {
           {(props) => (
             <textarea
               {...props}
+              defaultValue={initial?.description}
               rows={4}
               maxLength={PROGRAM_LIMITS.text}
               onChange={clearError("description")}
@@ -284,6 +330,7 @@ export function OperatorProgramCreateForm() {
           {(props) => (
             <textarea
               {...props}
+              defaultValue={initial?.preparation}
               rows={3}
               maxLength={PROGRAM_LIMITS.text}
               onChange={clearError("preparation")}
@@ -295,6 +342,7 @@ export function OperatorProgramCreateForm() {
           {(props) => (
             <textarea
               {...props}
+              defaultValue={initial?.rules}
               required
               rows={4}
               maxLength={PROGRAM_LIMITS.text}
@@ -315,7 +363,13 @@ export function OperatorProgramCreateForm() {
             disabled={pending}
             className="shrink-0 rounded-md bg-emerald-800 px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-60"
           >
-            {pending ? "등록 중…" : "프로그램 등록"}
+            {pending
+              ? initial
+                ? "저장 중…"
+                : "등록 중…"
+              : initial
+                ? "수정 저장"
+                : "프로그램 등록"}
           </button>
         </div>
       </form>
