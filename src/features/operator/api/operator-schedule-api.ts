@@ -3,6 +3,8 @@ import "server-only";
 import { ApiError, serverApiRequest } from "@/services/api/server-api-client";
 import {
   toCreateScheduleBody,
+  toRecurringScheduleBody,
+  type RepeatValues,
   type ScheduleFormValues,
 } from "@/features/operator/schedule/schedule-form";
 
@@ -54,6 +56,7 @@ export type CreateScheduleFailure =
   | "duplicated"
   | "capacity-not-set"
   | "capacity-exceeded"
+  | "too-many"
   | "not-found"
   | "unauthorized"
   | "forbidden"
@@ -207,7 +210,23 @@ const createFailureByCode: Record<string, CreateScheduleFailure> = {
   SCHEDULE_SLOT_DUPLICATED: "duplicated",
   TEMPLE_CAPACITY_NOT_SET: "capacity-not-set",
   CONCURRENT_CAPACITY_EXCEEDED: "capacity-exceeded",
+  TOO_MANY_RECURRING_SCHEDULES: "too-many",
 };
+
+function toCreateFailure(error: unknown): CreateScheduleFailure {
+  if (!(error instanceof ApiError)) return "unavailable";
+  const known = error.code ? createFailureByCode[error.code] : undefined;
+  if (known) return known;
+  if (error.status === 400) return "invalid";
+  if (error.status === 401) return "unauthorized";
+  if (error.status === 403) return "forbidden";
+  if (error.status === 404) return "not-found";
+  console.error("[schedule] 회차 등록 API 실패", {
+    status: error.status,
+    code: error.code ?? "UNKNOWN",
+  });
+  return "unavailable";
+}
 
 /** 회차 1개 등록: POST /api/v1/programs/{programUuid}/schedules → 201 */
 export async function createSchedule(
@@ -227,17 +246,42 @@ export async function createSchedule(
     );
     return { kind: "ok" };
   } catch (error) {
-    if (!(error instanceof ApiError)) return { kind: "unavailable" };
-    const known = error.code ? createFailureByCode[error.code] : undefined;
-    if (known) return { kind: known };
-    if (error.status === 400) return { kind: "invalid" };
-    if (error.status === 401) return { kind: "unauthorized" };
-    if (error.status === 403) return { kind: "forbidden" };
-    if (error.status === 404) return { kind: "not-found" };
-    console.error("[schedule] 회차 등록 API 실패", {
-      status: error.status,
-      code: error.code ?? "UNKNOWN",
-    });
-    return { kind: "unavailable" };
+    return { kind: toCreateFailure(error) };
+  }
+}
+
+/** 반복 등록: POST /api/v1/programs/{programUuid}/schedules/recurring → 201
+ * 같은 시작 시각 회차가 이미 있거나 지난 날은 백엔드가 건너뛰고 skippedDates로 알려 줍니다 */
+export async function createRecurringSchedules(
+  session: OperatorSession,
+  programUuid: string,
+  values: ScheduleFormValues,
+  repeat: RepeatValues,
+  nights: number,
+): Promise<
+  | { kind: "ok"; createdCount: number | null; skippedCount: number | null }
+  | { kind: CreateScheduleFailure }
+> {
+  try {
+    const response = await serverApiRequest<unknown>(
+      `/api/v1/programs/${encodeURIComponent(programUuid)}/schedules/recurring`,
+      requestInit(session, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(toRecurringScheduleBody(values, repeat, nights)),
+      }),
+    );
+    const data = isRecord(response) && isRecord(response.data) ? response.data : null;
+    if (!data || !Array.isArray(data.created) || !Array.isArray(data.skippedDates)) {
+      // 201은 받았지만 개수를 알 수 없을 때. 화면이 목록을 다시 읽어 보여 줍니다
+      return { kind: "ok", createdCount: null, skippedCount: null };
+    }
+    return {
+      kind: "ok",
+      createdCount: data.created.length,
+      skippedCount: data.skippedDates.length,
+    };
+  } catch (error) {
+    return { kind: toCreateFailure(error) };
   }
 }
