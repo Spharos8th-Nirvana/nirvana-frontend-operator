@@ -10,6 +10,7 @@ import {
   OperatorTempleInfo,
   templeNotices,
 } from "@/features/operator/components/organisms/OperatorTempleInfo";
+import { OperatorTempleStatusControl } from "@/features/operator/components/organisms/OperatorTempleStatusControl";
 
 export const metadata: Metadata = { title: "사찰 설정 · 사찰 운영자" };
 
@@ -63,6 +64,7 @@ export default async function OperatorTemplePage({
             </p>
           )}
           <OperatorTempleInfo temple={templeResult.temple} regions={regions} />
+          <OperatorTempleStatusControl status={templeResult.temple.status} />
           <OperatorTempleImageManager images={templeResult.temple.images} />
           {policyResult && <OperatorCancellationPolicySection result={policyResult} />}
         </>
