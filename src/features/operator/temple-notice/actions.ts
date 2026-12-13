@@ -19,7 +19,7 @@ import {
 } from "@/features/operator/api/operator-temple-notice-api";
 import { getOperatorSession } from "@/features/operator/auth/session";
 
-import { noticeTextToHtml, validateNoticeForm, type NoticeFormErrors } from "./notice-form";
+import { validateNoticeForm, type NoticeFormErrors } from "./notice-form";
 
 export type NoticeFormState = { message: string; errors?: NoticeFormErrors };
 export type NoticeActionResult = { ok: false; message: string };
@@ -79,7 +79,7 @@ export async function saveNotice(
     return { message: failureMessages["not-found"] };
   }
 
-  const notice = { title: values.title.trim(), content: noticeTextToHtml(values.content) };
+  const notice = { title: values.title.trim(), content: values.content.trim() };
   let result: { kind: "ok" } | { kind: SaveNoticeFailure };
 
   if (postUuid) {
