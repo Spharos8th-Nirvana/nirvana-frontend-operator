@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 
 import { OperatorHeader } from "../organisms/OperatorHeader";
-import { OperatorIdentity } from "../organisms/OperatorIdentity";
+import { OperatorIdentity, loadIdentity } from "../organisms/OperatorIdentity";
 import { OperatorNavigation } from "../organisms/OperatorNavigation";
 
-export function OperatorShell({ children }: Readonly<{ children: ReactNode }>) {
+export async function OperatorShell({ children }: Readonly<{ children: ReactNode }>) {
+  // 직원·권한 메뉴는 사찰 대표에게만 보입니다 (화면과 백엔드도 다시 확인합니다)
+  const showStaffMenu = (await loadIdentity())?.isOwner === true;
+
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -21,7 +24,7 @@ export function OperatorShell({ children }: Readonly<{ children: ReactNode }>) {
           </summary>
           <div className="space-y-3 pt-1 pb-2">
             <OperatorIdentity />
-            <OperatorNavigation />
+            <OperatorNavigation showStaffMenu={showStaffMenu} />
           </div>
         </details>
       </div>
@@ -29,7 +32,7 @@ export function OperatorShell({ children }: Readonly<{ children: ReactNode }>) {
         <aside className="hidden space-y-4 border-r border-zinc-200 bg-white p-4 md:block">
           {/* 어느 사찰 운영자인지 → 메뉴 */}
           <OperatorIdentity />
-          <OperatorNavigation />
+          <OperatorNavigation showStaffMenu={showStaffMenu} />
         </aside>
         <div className="min-w-0">{children}</div>
       </div>
