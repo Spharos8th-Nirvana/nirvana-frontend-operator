@@ -11,7 +11,8 @@ import { getOperatorSession } from "@/features/operator/auth/session";
  * - 레이아웃에서 쓰므로 로그인이 없을 때 다른 화면으로 보내지 않습니다 (각 화면이 확인)
  */
 // 휴대폰 메뉴와 넓은 화면 메뉴에 한 번씩 그려지므로, 한 요청 안에서는 한 번만 조회합니다
-const loadIdentity = cache(async () => {
+// 메뉴(직원·권한을 보일지)도 같은 결과를 씁니다
+export const loadIdentity = cache(async () => {
   const session = await getOperatorSession();
   if (!session) return null;
 
@@ -24,6 +25,8 @@ const loadIdentity = cache(async () => {
     operatorName: accountResult.kind === "ok" ? accountResult.account.name : null,
     templeName: temple?.name ?? null,
     photoUrl: (temple?.images.find((image) => image.representative) ?? temple?.images[0])?.mediaUrl,
+    // 내 사찰(/temples/me)은 사찰 대표에게만 찾아집니다
+    isOwner: temple !== null,
   };
 });
 

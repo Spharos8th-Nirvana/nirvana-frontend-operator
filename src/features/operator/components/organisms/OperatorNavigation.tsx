@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 /** 운영자 메뉴. 아이콘은 SVG로 직접 그리고, 화면 읽기 프로그램은 메뉴 이름만 읽습니다 */
-const links: { href: string; label: string; icon: ReactNode }[] = [
+const links: { href: string; label: string; icon: ReactNode; ownerOnly?: boolean }[] = [
   {
     href: "/",
     label: "대시보드",
@@ -61,6 +61,17 @@ const links: { href: string; label: string; icon: ReactNode }[] = [
     ),
   },
   {
+    href: "/staff",
+    label: "직원·권한",
+    ownerOnly: true,
+    icon: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" />
+      </>
+    ),
+  },
+  {
     href: "/profile",
     label: "내 프로필",
     icon: (
@@ -78,13 +89,14 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function OperatorNavigation() {
+export function OperatorNavigation({ showStaffMenu = false }: { showStaffMenu?: boolean }) {
   const pathname = usePathname();
+  const visibleLinks = links.filter((link) => !link.ownerOnly || showStaffMenu);
 
   return (
     <nav aria-label="운영자 메뉴">
       <ul className="space-y-1">
-        {links.map(({ href, label, icon }) => {
+        {visibleLinks.map(({ href, label, icon }) => {
           const active = isActive(pathname, href);
           return (
             <li key={href}>

@@ -36,7 +36,8 @@ function countPasswordKinds(value: string) {
   return [/[A-Z]/, /[a-z]/, /[0-9]/, /[!@#$%^&*]/].filter((rule) => rule.test(value)).length;
 }
 
-function validateNewPassword(value: string): string | undefined {
+/** 비밀번호 규칙 검사 (Auth AUTH-15). 직원 초기 비밀번호 검사에도 씁니다 */
+export function validateNewPassword(value: string): string | undefined {
   if (!value) return "새 비밀번호를 입력해 주세요.";
   const length = [...value].length;
   if (length > PASSWORD_MAX_LENGTH || new TextEncoder().encode(value).length > PASSWORD_MAX_BYTES) {
