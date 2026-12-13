@@ -6,7 +6,6 @@ import { getNotice, type NoticeFailure } from "@/features/operator/api/operator-
 import { requireOperatorSession } from "@/features/operator/auth/session";
 import { OperatorNoticeForm } from "@/features/operator/components/organisms/OperatorNoticeForm";
 import { saveNotice } from "@/features/operator/temple-notice/actions";
-import { noticeHtmlToText } from "@/features/operator/temple-notice/notice-form";
 
 export const metadata: Metadata = { title: "공지 수정 · 사찰 운영자" };
 
@@ -40,7 +39,7 @@ export default async function OperatorNoticeEditPage({ params }: Props) {
           action={saveNotice.bind(null, postUuid)}
           initial={{
             title: result.notice.title,
-            content: noticeHtmlToText(result.notice.content),
+            content: result.notice.content,
           }}
         />
       ) : (
