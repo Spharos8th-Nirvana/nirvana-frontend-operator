@@ -5,6 +5,8 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code?: string,
+    /** 입력 검증 실패(400)일 때 백엔드가 알려 준 칸별 사유 */
+    public readonly fieldErrors: { field: string; reason: string }[] = [],
   ) {
     super(message);
     this.name = "ApiError";
@@ -52,12 +54,21 @@ export async function serverApiRequest<T>(path: string, init: RequestInit = {}):
   });
 
   if (!response.ok) {
-    const payload: { error?: { code?: unknown } } | null = await response.json().catch(() => null);
+    const payload: { error?: { code?: unknown; details?: unknown } } | null = await response
+      .json()
+      .catch(() => null);
     const code = payload?.error?.code;
+    const details = Array.isArray(payload?.error?.details) ? payload.error.details : [];
+    const fieldErrors = details.flatMap((detail: { field?: unknown; reason?: unknown } | null) =>
+      typeof detail?.field === "string" && typeof detail.reason === "string"
+        ? [{ field: detail.field, reason: detail.reason }]
+        : [],
+    );
     throw new ApiError(
       "Backend API request failed.",
       response.status,
       typeof code === "string" ? code : undefined,
+      fieldErrors,
     );
   }
 

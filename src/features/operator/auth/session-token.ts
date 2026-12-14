@@ -16,7 +16,8 @@ type OperatorSession = {
   refreshToken: string;
 };
 
-function sessionKey() {
+/** 운영자 쿠키 암호화 키. 가입 진행 쿠키도 같은 키를 씁니다(용도는 AAD로 나눔) */
+export function sessionKey() {
   const value = process.env.OPERATOR_SESSION_SECRET;
   if (!value || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
   const key = Buffer.from(value, "base64url");
