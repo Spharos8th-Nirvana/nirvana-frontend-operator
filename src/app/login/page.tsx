@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getOperatorSession } from "@/features/operator/auth/session";
@@ -30,6 +31,15 @@ export default async function OperatorLoginPage({
         )}
         <OperatorLoginForm />
       </section>
+      <p className="mt-6 text-center text-sm text-zinc-600">
+        아직 운영자 계정이 없나요?{" "}
+        <Link
+          href="/signup"
+          className="font-semibold text-emerald-800 underline-offset-2 hover:underline"
+        >
+          운영자 가입 신청
+        </Link>
+      </p>
     </main>
   );
 }

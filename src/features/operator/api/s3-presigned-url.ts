@@ -1,12 +1,16 @@
 import "server-only";
 
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import {
   imageExtensionByMimeType,
   type ImageMimeType,
 } from "@/features/operator/program-image/image-rules";
+import {
+  documentExtensionByMimeType,
+  type DocumentMimeType,
+} from "@/features/operator/signup/signup-rules";
 
 type MediaS3Config = { bucket: string; client: S3Client };
 
@@ -38,15 +42,10 @@ function getMediaS3Config(): MediaS3Config {
   return cachedConfig;
 }
 
-/**
- * 브라우저가 S3에 직접 올릴 Presigned URL (5분)을 만듭니다.
- * AWS 키는 이 서버 파일 밖으로 나가지 않습니다.
- */
-export async function createMediaPresignedUrl(mimeType: ImageMimeType, fileSize: number) {
+/** 브라우저가 이 위치에 직접 올릴 Presigned URL (5분). 형식·크기가 다르면 S3가 거절합니다 */
+async function createPresignedPutUrl(storageKey: string, mimeType: string, fileSize: number) {
   const { bucket, client } = getMediaS3Config();
-  const storageKey = `media/${crypto.randomUUID()}.${imageExtensionByMimeType[mimeType]}`;
-
-  const uploadUrl = await getSignedUrl(
+  return getSignedUrl(
     client,
     new PutObjectCommand({
       Bucket: bucket,
@@ -56,6 +55,41 @@ export async function createMediaPresignedUrl(mimeType: ImageMimeType, fileSize:
     }),
     { expiresIn: 300, signableHeaders: new Set(["content-type", "content-length"]) },
   );
+}
 
+/**
+ * 브라우저가 S3에 직접 올릴 Presigned URL (5분)을 만듭니다.
+ * AWS 키는 이 서버 파일 밖으로 나가지 않습니다.
+ */
+export async function createMediaPresignedUrl(mimeType: ImageMimeType, fileSize: number) {
+  const storageKey = `media/${crypto.randomUUID()}.${imageExtensionByMimeType[mimeType]}`;
+  const uploadUrl = await createPresignedPutUrl(storageKey, mimeType, fileSize);
   return { uploadUrl, storageKey };
+}
+
+/** 운영자 가입 증빙: documents/{파일 UUID}.확장자 (Auth·Media 규칙) */
+export function documentStorageKey(mediaUuid: string, mimeType: DocumentMimeType) {
+  return `documents/${mediaUuid}.${documentExtensionByMimeType[mimeType]}`;
+}
+
+export async function createDocumentPresignedUrl(
+  mediaUuid: string,
+  mimeType: DocumentMimeType,
+  fileSize: number,
+) {
+  const storageKey = documentStorageKey(mediaUuid, mimeType);
+  const uploadUrl = await createPresignedPutUrl(storageKey, mimeType, fileSize);
+  return { uploadUrl, storageKey };
+}
+
+/** S3에 실제로 올라간 파일의 크기·형식. 없으면 null (가입 신청 전에 확인) */
+export async function findStoredObject(storageKey: string) {
+  const { bucket, client } = getMediaS3Config();
+  try {
+    const head = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: storageKey }));
+    return { contentLength: head.ContentLength, contentType: head.ContentType };
+  } catch (error) {
+    if (error instanceof NotFound) return null;
+    throw error;
+  }
 }
